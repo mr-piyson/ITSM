@@ -142,7 +142,7 @@ export function Page() {
 	}
 
 	return (
-		<div className="flex flex-col h-screen overflow-hidden bg-background">
+		<div className="flex flex-col h-full overflow-hidden bg-background">
 			<div className="p-3 border-b bg-card flex flex-row items-center justify-between gap-3 shrink-0">
 				<div className="flex flex-1 flex-row gap-4">
 					<Button

@@ -442,7 +442,7 @@ export function Page() {
 	}
 
 	return (
-		<div className="flex flex-col h-screen overflow-hidden bg-background">
+		<div className="flex flex-col h-full overflow-hidden bg-background">
 			<div className="p-3 border-b bg-card space-y-3 shrink-0">
 				<div className="flex flex-wrap items-center gap-2">
 					<Popover>

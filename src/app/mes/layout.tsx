@@ -1,13 +1,15 @@
 import { Suspense } from "react";
 
+import { MesShell } from "@/apps/mes/shell/mes-shell";
+
 type MesLayoutProps = {
 	children?: React.ReactNode;
 };
 
 export default function MesLayout(props: MesLayoutProps) {
 	return (
-		<main className="h-screen">
+		<MesShell>
 			<Suspense>{props.children}</Suspense>
-		</main>
+		</MesShell>
 	);
 }

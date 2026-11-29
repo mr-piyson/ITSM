@@ -31,7 +31,6 @@
 		".next/types/**/*.ts",
 		"next-env.d.ts",
 		"src/app/assets/page.ts",
-		"src/middleware.ts",
 		"build/types/**/*.ts",
 		".next/dev/types/**/*.ts"
 	],

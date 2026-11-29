@@ -144,7 +144,7 @@ export function Page() {
 	];
 
 	return (
-		<div className="flex min-h-screen bg-zinc-50 dark:bg-zinc-950">
+		<div className="flex min-h-full bg-zinc-50 dark:bg-zinc-950">
 			{/* MAIN CONTENT AREA */}
 			<main className="flex-1 p-6 md:p-10 max-w-7xl mx-auto w-full">
 				<header className="mb-8">

@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
 		return [
 			{ source: "/app/:path*", destination: "/itsm/:path*", permanent: false },
 			{ source: "/reports/:path*", destination: "/mes/:path*", permanent: false },
+			// Old duplicate report URLs now resolve to the single canonical MES routes.
+			{ source: "/mes/reports/:path*", destination: "/mes/:path*", permanent: false },
 		];
 	},
 	async rewrites() {

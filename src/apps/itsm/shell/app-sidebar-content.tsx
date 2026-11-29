@@ -36,24 +36,6 @@ export function AppSidebarContent() {
 
 	return (
 		<>
-			<SidebarGroup>
-				<SidebarGroupLabel>Apps</SidebarGroupLabel>
-				<SidebarMenu>
-					{appLinks.map((app) => (
-						<SidebarMenuItem key={app.id}>
-							<SidebarMenuButton
-								isActive={path === app.href || path.startsWith(`${app.href}/`)}
-								tooltip={app.label}
-								size="sm"
-								onClick={() => router.push(app.href as Route)}
-							>
-								<LayoutGrid className="ms-1 size-6 shrink-0" />
-								<span className="text-base">{app.label}</span>
-							</SidebarMenuButton>
-						</SidebarMenuItem>
-					))}
-				</SidebarMenu>
-			</SidebarGroup>
 			{routes.appSidebar.map((group, groupIndex) => (
 				<SidebarGroup key={group.label ?? `group-${groupIndex}`}>
 					{group.label && <SidebarGroupLabel>{group.label}</SidebarGroupLabel>}
