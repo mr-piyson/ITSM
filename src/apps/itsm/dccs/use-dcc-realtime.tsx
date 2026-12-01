@@ -71,26 +71,55 @@ export function useDccRealtime() {
 		setCountdown(settings.intervalMs / 1000);
 	}, [settings]);
 
-	const settingsReady = !!settings;
+	// If the settings read fails, fall back to the defaults rather than leaving
+	// the UI permanently frozen with a paused-but-unsaved state.
+	const settingsReady = !!settings || settingsQuery.isError;
 
-	const persistSettings = (next: DccMonitorSettings) => {
+	const persistSettings = (
+		next: DccMonitorSettings,
+		previous: DccMonitorSettings,
+	) => {
 		saveQueueRef.current = saveQueueRef.current
 			.then(() => saveSettings.mutateAsync(next))
-			.then(() => utils.dccs.monitorSettings.get.invalidate())
-			.catch(() => undefined);
+			.then(async () => {
+				// Re-apply after the save so an early click cannot be overwritten
+				// by the settings query hydrating with the pre-save value.
+				setPollingEnabledState(next.enabled);
+				setIntervalMsState(next.intervalMs);
+				setCountdown(next.intervalMs / 1000);
+				try {
+					await utils.dccs.monitorSettings.get.invalidate();
+				} catch {
+					// The save succeeded; a failed refetch is not a save failure.
+				}
+			})
+			.catch(() => {
+				// tRPC already surfaces the error; keep the UI in sync with the DB.
+				setPollingEnabledState(previous.enabled);
+				setIntervalMsState(previous.intervalMs);
+				setCountdown(previous.intervalMs / 1000);
+			});
 	};
 
 	const setPollingEnabled = (enabled: boolean) => {
+		const previous = {
+			enabled: pollingRef.current,
+			intervalMs: intervalMsRef.current,
+		};
 		setPollingEnabledState(enabled);
-		setCountdown(intervalMsRef.current / 1000);
-		persistSettings({ enabled, intervalMs: intervalMsRef.current });
+		setCountdown(previous.intervalMs / 1000);
+		persistSettings({ enabled, intervalMs: previous.intervalMs }, previous);
 	};
 
 	const setIntervalMs = (value: number) => {
 		const interval = value as DccMonitorInterval;
+		const previous = {
+			enabled: pollingRef.current,
+			intervalMs: intervalMsRef.current,
+		};
 		setIntervalMsState(interval);
 		setCountdown(interval / 1000);
-		persistSettings({ enabled: pollingRef.current, intervalMs: interval });
+		persistSettings({ enabled: previous.enabled, intervalMs: interval }, previous);
 	};
 
 	const checkAllMutationRef = useRef(checkAllMutation);
@@ -143,7 +172,7 @@ export function useDccRealtime() {
 	useEffect(() => {
 		if (!settingsReady || initialCheckRef.current) return;
 		initialCheckRef.current = true;
-		if (settings?.enabled) {
+		if (settings?.enabled ?? true) {
 			void runCheck.current(true);
 		}
 	}, [settingsReady, settings?.enabled]);
