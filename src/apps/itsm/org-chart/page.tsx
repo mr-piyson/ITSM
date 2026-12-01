@@ -1,0 +1,1 @@
+export { OrgChartPage as Page } from "./org-chart-page";

@@ -22,6 +22,7 @@ export const itsmApp: AppDefinition = {
 		{ id: "tapes", title: "Backup Tapes", icon: "Database", group: "Infrastructure", section: "sidebar" },
 		{ id: "stock", title: "Stock", icon: "Boxes", group: "Inventory", section: "sidebar" },
 		{ id: "employees", title: "Employees", icon: "UserCheck", group: "Directory", section: "sidebar" },
+		{ id: "org-chart", title: "Org Chart", icon: "Network", group: "Directory", section: "sidebar", hasRouter: false },
 		{ id: "vendors", title: "Vendors", icon: "Store", group: "Directory", section: "sidebar" },
 		{ id: "contracts", title: "Contracts", icon: "FileSignature", group: "Directory", section: "sidebar" },
 		{ id: "attendance", title: "Attendance", icon: "Clock", group: "HR", section: "sidebar" },

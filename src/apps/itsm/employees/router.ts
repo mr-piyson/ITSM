@@ -41,6 +41,18 @@ export type EmployeeItem = {
 	faceAccessActive: boolean;
 };
 
+export type EmployeeOrgNode = {
+	emplCode: string;
+	name: string | null;
+	staffType: "S" | "W";
+	email: string | null;
+	onPayroll: string | null;
+	picPath: string | null;
+	createdOn: string | null;
+	leftDate: string | null;
+	reportingTo: string | null;
+};
+
 function toString(value: unknown): string | null {
 	if (value === null || value === undefined || value === "") {
 		return null;
@@ -59,6 +71,20 @@ function normalizeOracleEmployee(row: Row): EmployeeItem {
 		createdOn: toString(row[6]),
 		leftDate: toString(row[7]),
 		faceAccessActive: String(row[8] ?? "").trim().toUpperCase() === "Y",
+	};
+}
+
+function normalizeOracleOrgNode(row: Row): EmployeeOrgNode {
+	return {
+		emplCode: String(row[0] ?? "").trim(),
+		name: toString(row[1]),
+		staffType: (String(row[2] ?? "W") === "S" ? "S" : "W") as "S" | "W",
+		email: toString(row[3]),
+		onPayroll: toString(row[4]),
+		picPath: toString(row[5]),
+		createdOn: toString(row[6]),
+		leftDate: toString(row[7]),
+		reportingTo: toString(row[8]),
 	};
 }
 
@@ -124,6 +150,34 @@ export const router = tRpcRouter({
 			await oracleConn.release();
 		}
 	}),
+
+	/**
+	 * Flat reporting hierarchy source for the org chart: active staff on
+	 * payroll. `reportingTo` links each employee to their manager's
+	 * EMPL_CODE; the client assembles the tree.
+	 */
+	orgChart: protectedProcedure.query(
+		async ({ ctx }): Promise<EmployeeOrgNode[]> => {
+			const oraclePool = await ctx.db.mis;
+			const oracleConn = await oraclePool.getConnection();
+			try {
+				const result = await oracleConn.execute(
+					`SELECT tem.EMPL_CODE, tem.EMPL_PNAME, tem.EMPL_STAFF_WORKR,
+					        tem.EMAIL_ID, tem.EMPL_ON_PAYROLL, tem.EMP_PIC_PATH,
+					        tem.CREATED_ON, tem.LEFT_DATE, tem.REPORTING_TO
+					 FROM T633_EMPL_MASTER tem
+					 WHERE tem.T627_DESGN_CODE != 'VISIT'
+					   AND tem.EMPL_CODE NOT LIKE '%-0%'
+					   AND tem.EMPL_STAFF_WORKR = 'S'
+					   AND tem.EMPL_ON_PAYROLL = 'Y'
+					 ORDER BY tem.EMPL_PNAME ASC`,
+				);
+				return ((result.rows ?? []) as Row[]).map(normalizeOracleOrgNode);
+			} finally {
+				await oracleConn.release();
+			}
+		},
+	),
 
 	/**
 	 * Employee picker source for asset owners, provide parties and bookings:

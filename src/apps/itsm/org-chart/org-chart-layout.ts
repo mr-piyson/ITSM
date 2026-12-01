@@ -1,0 +1,90 @@
+import dagre from "@dagrejs/dagre";
+import type { Edge, Node } from "@xyflow/react";
+
+import type { EmployeeOrgNode } from "../employees/router";
+
+export type EmployeeNodeData = {
+	employee: EmployeeOrgNode;
+	hasChildren: boolean;
+	collapsed: boolean;
+};
+
+export type EmployeeFlowNode = Node<EmployeeNodeData, "employee">;
+
+const NODE_WIDTH = 248;
+const NODE_HEIGHT = 92;
+
+/**
+ * Turns the flat employee list into a parent → children tree and lays it out
+ * top-down with Dagre. Guards against cycles (a manager chain that loops back)
+ * and orphans (a `reportingTo` code that isn't in the filtered set, e.g. a
+ * manager who is a Worker or not on payroll) by promoting them to roots.
+ */
+export function buildOrgChart(
+	employees: EmployeeOrgNode[],
+	collapsed: Set<string>,
+): { nodes: EmployeeFlowNode[]; edges: Edge[] } {
+	const byCode = new Map<string, EmployeeOrgNode>();
+	for (const e of employees) {
+		if (e.emplCode) byCode.set(e.emplCode, e);
+	}
+
+	const childrenOf = new Map<string, EmployeeOrgNode[]>();
+	for (const e of employees) {
+		const parent = e.reportingTo?.trim();
+		if (!parent || parent === e.emplCode || !byCode.has(parent)) continue;
+		const list = childrenOf.get(parent);
+		if (list) list.push(e);
+		else childrenOf.set(parent, [e]);
+	}
+
+	// Roots: no manager, or manager missing from the filtered set.
+	const roots = employees.filter((e) => {
+		const parent = e.reportingTo?.trim();
+		return !parent || parent === e.emplCode || !byCode.has(parent);
+	});
+
+	const visible: EmployeeOrgNode[] = [];
+	const edges: Edge[] = [];
+	const visited = new Set<string>();
+
+	const walk = (node: EmployeeOrgNode) => {
+		if (visited.has(node.emplCode)) return;
+		visited.add(node.emplCode);
+		visible.push(node);
+		if (collapsed.has(node.emplCode)) return;
+		for (const child of childrenOf.get(node.emplCode) ?? []) {
+			edges.push({
+				id: `${node.emplCode}->${child.emplCode}`,
+				source: node.emplCode,
+				target: child.emplCode,
+				type: "smoothstep",
+			});
+			walk(child);
+		}
+	};
+
+	for (const root of roots) walk(root);
+	// Any node not reached (pure cycle with no entry point) becomes a root too.
+	for (const e of employees) walk(e);
+
+	const g = new dagre.graphlib.Graph();
+	g.setDefaultEdgeLabel(() => ({}));
+	g.setGraph({ rankdir: "TB", nodesep: 48, ranksep: 44, marginx: 8, marginy: 8 });
+	for (const n of visible) g.setNode(n.emplCode, { width: NODE_WIDTH, height: NODE_HEIGHT });
+	for (const e of edges) g.setEdge(e.source, e.target);
+	dagre.layout(g);
+
+	const nodes: EmployeeFlowNode[] = visible.map((n) => {
+		const { x, y } = g.node(n.emplCode);
+		const hasChildren = (childrenOf.get(n.emplCode)?.length ?? 0) > 0;
+		return {
+			id: n.emplCode,
+			type: "employee",
+			position: { x: x - NODE_WIDTH / 2, y: y - NODE_HEIGHT / 2 },
+			data: { employee: n, hasChildren, collapsed: collapsed.has(n.emplCode) },
+		};
+	});
+
+	return { nodes, edges };
+}
