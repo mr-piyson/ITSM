@@ -8,7 +8,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { trpc } from "@/trpc/react";
 
 import { OrgChartCanvas } from "./org-chart-canvas";
-import { getEmployeeBranch } from "./org-chart-layout";
+import { getEmployeeBranch, type OrgChartDirection } from "./org-chart-layout";
 
 const reportingStatusLabel = {
 	root: "Top of tree",
@@ -27,6 +27,7 @@ export function OrgChartPage() {
 		refetch,
 	} = trpc.employees.orgChart.useQuery();
 	const [selectedTree, setSelectedTree] = useState<string | null>(null);
+	const [direction, setDirection] = useState<OrgChartDirection>("TB");
 
 	const roots = useMemo(
 		() => employees.filter((employee) => employee.reportingToStatus === "root"),
@@ -190,6 +191,8 @@ export function OrgChartPage() {
 					<OrgChartCanvas
 						key={selectedTree ?? "all"}
 						employees={visibleEmployees}
+						direction={direction}
+						onDirectionChange={setDirection}
 					/>
 				)}
 			</div>

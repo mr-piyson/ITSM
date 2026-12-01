@@ -5,17 +5,32 @@ import {
 	BackgroundVariant,
 	Controls,
 	MiniMap,
+	Panel,
 	ReactFlow,
 	ReactFlowProvider,
 	useReactFlow,
 } from "@xyflow/react";
-import { Search, X } from "lucide-react";
+import { ChevronDown, LayoutPanelLeft, Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { Button } from "@/components/ui/button";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuGroup,
+	DropdownMenuLabel,
+	DropdownMenuRadioGroup,
+	DropdownMenuRadioItem,
+	DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import type { EmployeeOrgNode } from "../employees/router";
-import { buildOrgChart } from "./org-chart-layout";
+import {
+	buildOrgChart,
+	EMPLOYEE_NODE_SIZE,
+	type OrgChartDirection,
+} from "./org-chart-layout";
 import { EmployeeNode, OrgChartContext } from "./org-chart-node";
 
 import "@xyflow/react/dist/style.css";
@@ -23,15 +38,23 @@ import "@xyflow/react/dist/style.css";
 const nodeTypes = { employee: EmployeeNode };
 const SEARCH_LIMIT = 8;
 
-function OrgChartInner({ employees }: { employees: EmployeeOrgNode[] }) {
+function OrgChartInner({
+	employees,
+	direction,
+	onDirectionChange,
+}: {
+	employees: EmployeeOrgNode[];
+	direction: OrgChartDirection;
+	onDirectionChange: (direction: OrgChartDirection) => void;
+}) {
 	const router = useRouter();
 	const rf = useReactFlow();
 	const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
 	const [search, setSearch] = useState("");
 
 	const { nodes, edges } = useMemo(
-		() => buildOrgChart(employees, collapsed),
-		[employees, collapsed],
+		() => buildOrgChart(employees, collapsed, direction),
+		[employees, collapsed, direction],
 	);
 
 	// Refit whenever the visible tree changes (collapse/expand).
@@ -75,10 +98,14 @@ function OrgChartInner({ employees }: { employees: EmployeeOrgNode[] }) {
 			setSearch("");
 			const node = nodes.find((n) => n.id === code);
 			if (node) {
-				rf.setCenter(node.position.x + 124, node.position.y + 46, {
-					zoom: 1.1,
-					duration: 500,
-				});
+				rf.setCenter(
+					node.position.x + EMPLOYEE_NODE_SIZE / 2,
+					node.position.y + EMPLOYEE_NODE_SIZE / 2,
+					{
+						zoom: 1.1,
+						duration: 500,
+					},
+				);
 			}
 		},
 		[nodes, rf],
@@ -96,7 +123,10 @@ function OrgChartInner({ employees }: { employees: EmployeeOrgNode[] }) {
 					role="search"
 					className="absolute left-4 top-4 z-10 flex w-72 items-center gap-2 rounded-md border bg-background/95 px-2.5 shadow-sm backdrop-blur focus-within:border-ring"
 				>
-					<Search aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+					<Search
+						aria-hidden
+						className="size-4 shrink-0 text-muted-foreground"
+					/>
 					<Input
 						type="search"
 						value={search}
@@ -120,7 +150,9 @@ function OrgChartInner({ employees }: { employees: EmployeeOrgNode[] }) {
 				{search.trim() && (
 					<div className="absolute left-4 top-[4.25rem] z-10 w-72 overflow-hidden rounded-md border bg-background/95 shadow-md backdrop-blur">
 						{matches.length === 0 ? (
-							<p className="px-3 py-2 text-xs text-muted-foreground">No matches.</p>
+							<p className="px-3 py-2 text-xs text-muted-foreground">
+								No matches.
+							</p>
 						) : (
 							matches.map((e) => (
 								<button
@@ -129,7 +161,9 @@ function OrgChartInner({ employees }: { employees: EmployeeOrgNode[] }) {
 									onClick={() => focusEmployee(e.emplCode)}
 									className="flex w-full flex-col items-start px-3 py-1.5 text-left hover:bg-accent"
 								>
-									<span className="truncate text-sm">{e.name ?? e.emplCode}</span>
+									<span className="truncate text-sm">
+										{e.name ?? e.emplCode}
+									</span>
 									<span className="truncate text-xs text-muted-foreground">
 										{e.emplCode}
 										{e.email ? ` · ${e.email}` : ""}
@@ -149,6 +183,38 @@ function OrgChartInner({ employees }: { employees: EmployeeOrgNode[] }) {
 					minZoom={0.1}
 					proOptions={{ hideAttribution: true }}
 				>
+					<Panel position="top-right">
+						<DropdownMenu>
+							<DropdownMenuTrigger
+								render={
+									<Button variant="outline" size="sm">
+										<LayoutPanelLeft data-icon="inline-start" />
+										{direction === "TB" ? "Top to bottom" : "Left to right"}
+										<ChevronDown data-icon="inline-end" />
+									</Button>
+								}
+							/>
+							<DropdownMenuContent align="end">
+								<DropdownMenuGroup>
+									<DropdownMenuLabel>Organization view</DropdownMenuLabel>
+								</DropdownMenuGroup>
+								<DropdownMenuRadioGroup
+									value={direction}
+									onValueChange={(value) => {
+										if (value === "TB" || value === "LR")
+											onDirectionChange(value);
+									}}
+								>
+									<DropdownMenuRadioItem value="TB" closeOnClick>
+										Top to bottom
+									</DropdownMenuRadioItem>
+									<DropdownMenuRadioItem value="LR" closeOnClick>
+										Left to right
+									</DropdownMenuRadioItem>
+								</DropdownMenuRadioGroup>
+							</DropdownMenuContent>
+						</DropdownMenu>
+					</Panel>
 					<Background variant={BackgroundVariant.Dots} gap={16} size={1} />
 					<Controls />
 					<MiniMap
@@ -163,10 +229,22 @@ function OrgChartInner({ employees }: { employees: EmployeeOrgNode[] }) {
 	);
 }
 
-export function OrgChartCanvas({ employees }: { employees: EmployeeOrgNode[] }) {
+export function OrgChartCanvas({
+	employees,
+	direction,
+	onDirectionChange,
+}: {
+	employees: EmployeeOrgNode[];
+	direction: OrgChartDirection;
+	onDirectionChange: (direction: OrgChartDirection) => void;
+}) {
 	return (
 		<ReactFlowProvider>
-			<OrgChartInner employees={employees} />
+			<OrgChartInner
+				employees={employees}
+				direction={direction}
+				onDirectionChange={onDirectionChange}
+			/>
 		</ReactFlowProvider>
 	);
 }

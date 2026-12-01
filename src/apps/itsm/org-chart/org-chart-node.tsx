@@ -6,6 +6,7 @@ import { Handle, Position, type NodeProps } from "@xyflow/react";
 
 import { EmployeeAvatar } from "@/components/employee-avatar";
 import { employeeStaffLabel } from "@/lib/employees-constants";
+import { cn } from "@/lib/utils";
 
 import type { EmployeeFlowNode } from "./org-chart-layout";
 
@@ -16,30 +17,43 @@ type OrgChartActions = {
 
 export const OrgChartContext = createContext<OrgChartActions | null>(null);
 
-export function EmployeeNode({ id, data, selected }: NodeProps<EmployeeFlowNode>) {
+export function EmployeeNode({
+	id,
+	data,
+	selected,
+}: NodeProps<EmployeeFlowNode>) {
 	const actions = useContext(OrgChartContext);
-	const { employee, hasChildren, collapsed } = data;
+	const { employee, hasChildren, collapsed, direction } = data;
+	const targetPosition = direction === "TB" ? Position.Top : Position.Left;
+	const sourcePosition = direction === "TB" ? Position.Bottom : Position.Right;
 
 	return (
 		<div
-			className={`group relative flex h-[92px] w-[248px] items-center gap-3 rounded-md border bg-card px-3 text-left shadow-sm transition-colors ${
-				selected ? "border-ring ring-1 ring-ring" : "border-border hover:border-ring/60"
-			}`}
+			className={cn(
+				"group relative flex size-[216px] flex-col items-center rounded-md border bg-card p-4 text-center shadow-sm transition-colors",
+				selected
+					? "border-ring ring-1 ring-ring"
+					: "border-border hover:border-ring/60",
+			)}
 		>
-			<Handle type="target" position={Position.Top} className="!size-2 !border-border !bg-background" />
+			<Handle
+				type="target"
+				position={targetPosition}
+				className="!size-2 !border-border !bg-background"
+			/>
 
 			<button
 				type="button"
 				onClick={() => actions?.selectEmployee(id)}
-				className="flex min-w-0 flex-1 items-center gap-3 text-left"
+				className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-3 text-center"
 			>
 				<EmployeeAvatar
 					image={employee.picPath}
 					name={employee.name}
 					code={employee.emplCode}
-					className="size-10 shrink-0"
+					className="size-20 shrink-0"
 				/>
-				<span className="min-w-0 flex-1">
+				<span className="w-full min-w-0">
 					<span className="block truncate text-sm font-medium leading-tight">
 						{employee.name ?? employee.emplCode}
 					</span>
@@ -59,13 +73,21 @@ export function EmployeeNode({ id, data, selected }: NodeProps<EmployeeFlowNode>
 					type="button"
 					aria-label={collapsed ? "Expand reports" : "Collapse reports"}
 					onClick={() => actions?.toggleCollapse(id)}
-					className="absolute -bottom-3 left-1/2 z-10 flex size-6 -translate-x-1/2 items-center justify-center rounded-full border border-border bg-background text-muted-foreground shadow-sm hover:text-foreground"
+					className="absolute right-2 top-2 z-10 flex size-6 items-center justify-center rounded-full border border-border bg-background text-muted-foreground shadow-sm hover:text-foreground"
 				>
-					{collapsed ? <ChevronRight className="size-3.5" /> : <ChevronDown className="size-3.5" />}
+					{collapsed ? (
+						<ChevronRight className="size-3.5" />
+					) : (
+						<ChevronDown className="size-3.5" />
+					)}
 				</button>
 			)}
 
-			<Handle type="source" position={Position.Bottom} className="!size-2 !border-border !bg-background" />
+			<Handle
+				type="source"
+				position={sourcePosition}
+				className="!size-2 !border-border !bg-background"
+			/>
 		</div>
 	);
 }

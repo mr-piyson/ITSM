@@ -7,12 +7,13 @@ export type EmployeeNodeData = {
 	employee: EmployeeOrgNode;
 	hasChildren: boolean;
 	collapsed: boolean;
+	direction: OrgChartDirection;
 };
 
 export type EmployeeFlowNode = Node<EmployeeNodeData, "employee">;
+export type OrgChartDirection = "TB" | "LR";
 
-const NODE_WIDTH = 248;
-const NODE_HEIGHT = 92;
+export const EMPLOYEE_NODE_SIZE = 216;
 
 export function getEmployeeBranch(
 	employees: EmployeeOrgNode[],
@@ -46,13 +47,14 @@ export function getEmployeeBranch(
 
 /**
  * Turns the flat employee list into a parent → children tree and lays it out
- * top-down with Dagre. Guards against cycles (a manager chain that loops back)
+ * with Dagre. Guards against cycles (a manager chain that loops back)
  * and orphans (a `reportingTo` code that isn't in the filtered set, e.g. a
  * manager who is a Worker or not on payroll) by promoting them to roots.
  */
 export function buildOrgChart(
 	employees: EmployeeOrgNode[],
 	collapsed: Set<string>,
+	direction: OrgChartDirection,
 ): { nodes: EmployeeFlowNode[]; edges: Edge[] } {
 	const byCode = new Map<string, EmployeeOrgNode>();
 	for (const e of employees) {
@@ -100,8 +102,18 @@ export function buildOrgChart(
 
 	const g = new dagre.graphlib.Graph();
 	g.setDefaultEdgeLabel(() => ({}));
-	g.setGraph({ rankdir: "TB", nodesep: 48, ranksep: 44, marginx: 8, marginy: 8 });
-	for (const n of visible) g.setNode(n.emplCode, { width: NODE_WIDTH, height: NODE_HEIGHT });
+	g.setGraph({
+		rankdir: direction,
+		nodesep: direction === "TB" ? 48 : 32,
+		ranksep: direction === "TB" ? 44 : 64,
+		marginx: 8,
+		marginy: 8,
+	});
+	for (const n of visible)
+		g.setNode(n.emplCode, {
+			width: EMPLOYEE_NODE_SIZE,
+			height: EMPLOYEE_NODE_SIZE,
+		});
 	for (const e of edges) g.setEdge(e.source, e.target);
 	dagre.layout(g);
 
@@ -111,8 +123,16 @@ export function buildOrgChart(
 		return {
 			id: n.emplCode,
 			type: "employee",
-			position: { x: x - NODE_WIDTH / 2, y: y - NODE_HEIGHT / 2 },
-			data: { employee: n, hasChildren, collapsed: collapsed.has(n.emplCode) },
+			position: {
+				x: x - EMPLOYEE_NODE_SIZE / 2,
+				y: y - EMPLOYEE_NODE_SIZE / 2,
+			},
+			data: {
+				employee: n,
+				hasChildren,
+				collapsed: collapsed.has(n.emplCode),
+				direction,
+			},
 		};
 	});
 
