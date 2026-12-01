@@ -18,6 +18,39 @@ export const INTERVAL_OPTIONS = [
 	{ label: "60s", value: 60_000 },
 ] as const;
 
+const SETTINGS_STORAGE_KEY = "dcc-monitor-settings";
+const DEFAULT_SETTINGS: DccMonitorSettings = {
+	enabled: true,
+	intervalMs: INTERVAL_OPTIONS[0].value,
+};
+
+function readCachedSettings(): DccMonitorSettings {
+	if (typeof window === "undefined") return DEFAULT_SETTINGS;
+	try {
+		const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
+		if (!raw) return DEFAULT_SETTINGS;
+		const parsed = JSON.parse(raw) as Partial<DccMonitorSettings>;
+		const intervalMs = parsed.intervalMs as DccMonitorInterval;
+		return {
+			enabled:
+				typeof parsed.enabled === "boolean" ? parsed.enabled : DEFAULT_SETTINGS.enabled,
+			intervalMs: INTERVAL_OPTIONS.some((opt) => opt.value === intervalMs)
+				? intervalMs
+				: DEFAULT_SETTINGS.intervalMs,
+		};
+	} catch {
+		return DEFAULT_SETTINGS;
+	}
+}
+
+function writeCachedSettings(settings: DccMonitorSettings): void {
+	try {
+		window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+	} catch {
+		// Storage may be disabled; the DB remains the source of truth.
+	}
+}
+
 export function useDccRealtime() {
 	const utils = trpc.useUtils();
 
@@ -42,11 +75,14 @@ export function useDccRealtime() {
 	});
 	const saveSettings = trpc.dccs.monitorSettings.save.useMutation();
 
-	const [pollingEnabled, setPollingEnabledState] = useState(true);
-	const [intervalMs, setIntervalMsState] = useState<DccMonitorInterval>(
-		INTERVAL_OPTIONS[0].value,
+	const [cachedSettings] = useState(readCachedSettings);
+	const [pollingEnabled, setPollingEnabledState] = useState(
+		cachedSettings.enabled,
 	);
-	const [countdown, setCountdown] = useState(INTERVAL_OPTIONS[0].value / 1000);
+	const [intervalMs, setIntervalMsState] = useState<DccMonitorInterval>(
+		cachedSettings.intervalMs,
+	);
+	const [countdown, setCountdown] = useState(cachedSettings.intervalMs / 1000);
 	const [lastChecked, setLastChecked] = useState<Date | null>(null);
 	const [isChecking, setIsChecking] = useState(false);
 
@@ -69,6 +105,10 @@ export function useDccRealtime() {
 		setPollingEnabledState(settings.enabled);
 		setIntervalMsState(settings.intervalMs);
 		setCountdown(settings.intervalMs / 1000);
+		writeCachedSettings({
+			enabled: settings.enabled,
+			intervalMs: settings.intervalMs,
+		});
 	}, [settings]);
 
 	// If the settings read fails, fall back to the defaults rather than leaving
@@ -87,6 +127,7 @@ export function useDccRealtime() {
 				setPollingEnabledState(next.enabled);
 				setIntervalMsState(next.intervalMs);
 				setCountdown(next.intervalMs / 1000);
+				writeCachedSettings(next);
 				try {
 					await utils.dccs.monitorSettings.get.invalidate();
 				} catch {
@@ -98,28 +139,39 @@ export function useDccRealtime() {
 				setPollingEnabledState(previous.enabled);
 				setIntervalMsState(previous.intervalMs);
 				setCountdown(previous.intervalMs / 1000);
+				writeCachedSettings(previous);
 			});
 	};
 
 	const setPollingEnabled = (enabled: boolean) => {
-		const previous = {
+		const previous: DccMonitorSettings = {
 			enabled: pollingRef.current,
 			intervalMs: intervalMsRef.current,
 		};
+		const next: DccMonitorSettings = {
+			enabled,
+			intervalMs: previous.intervalMs,
+		};
 		setPollingEnabledState(enabled);
 		setCountdown(previous.intervalMs / 1000);
-		persistSettings({ enabled, intervalMs: previous.intervalMs }, previous);
+		writeCachedSettings(next);
+		persistSettings(next, previous);
 	};
 
 	const setIntervalMs = (value: number) => {
 		const interval = value as DccMonitorInterval;
-		const previous = {
+		const previous: DccMonitorSettings = {
 			enabled: pollingRef.current,
 			intervalMs: intervalMsRef.current,
 		};
+		const next: DccMonitorSettings = {
+			enabled: previous.enabled,
+			intervalMs: interval,
+		};
 		setIntervalMsState(interval);
 		setCountdown(interval / 1000);
-		persistSettings({ enabled: previous.enabled, intervalMs: interval }, previous);
+		writeCachedSettings(next);
+		persistSettings(next, previous);
 	};
 
 	const checkAllMutationRef = useRef(checkAllMutation);

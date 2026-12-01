@@ -38,6 +38,9 @@ export function TRPCProvider({ children }: { children: React.ReactNode }) {
 			links: [
 				httpBatchLink({
 					url: "/api/trpc",
+					// Keep control mutations (e.g. DCC Pause) alive if the page is
+					// reloaded immediately after the click.
+					fetch: (input, init) => fetch(input, { ...init, keepalive: true }),
 				}),
 			],
 		}),
