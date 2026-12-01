@@ -4,6 +4,7 @@ set -E
 
 APP_NAME="itsm"
 SERVICE_NAME="${APP_NAME}.service"
+WORKER_SERVICE_NAME="${APP_NAME}-worker.service"
 APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 PORT=3000
 APP_USER="$(whoami)"
@@ -22,10 +23,10 @@ rollback_or_fail() {
   echo ""
   if [ -d "${APP_DIR}/.next-old" ]; then
     warn "Deployment failed. Restoring previous build..."
-    sudo systemctl stop ${SERVICE_NAME} || true
+    sudo systemctl stop ${SERVICE_NAME} ${WORKER_SERVICE_NAME} || true
     rm -rf "${APP_DIR}/.next"
     mv "${APP_DIR}/.next-old" "${APP_DIR}/.next"
-    sudo systemctl start ${SERVICE_NAME} || true
+    sudo systemctl start ${SERVICE_NAME} ${WORKER_SERVICE_NAME} || true
     warn "Previous build restored. Logs: journalctl -u ${SERVICE_NAME} -f"
   else
     error "Deployment failed. The previously running build was left untouched."
@@ -54,6 +55,14 @@ if ! command -v bun &> /dev/null; then
   error "bun is not installed. Install it first: curl -fsSL https://bun.sh/install | bash"
 fi
 BUN_BIN="$(command -v bun)"
+
+if command -v redis-cli &> /dev/null; then
+  if ! redis-cli ping &> /dev/null; then
+    warn "Redis is not responding locally. BullMQ jobs will fail until it is available."
+  fi
+else
+  warn "redis-cli not found. Ensure REDIS_URL points to a reachable Redis instance."
+fi
 
 if ! command -v git &> /dev/null; then
   error "git is not installed."
@@ -100,6 +109,37 @@ EOF
   log "Service created and enabled."
 else
   log "Service ${SERVICE_NAME} already exists."
+fi
+
+# --- Create the BullMQ worker service if it doesn't exist ---
+if ! systemctl list-unit-files | grep -q "^${WORKER_SERVICE_NAME}"; then
+  log "Creating systemd service: ${WORKER_SERVICE_NAME}"
+
+  sudo tee /etc/systemd/system/${WORKER_SERVICE_NAME} > /dev/null << EOF
+[Unit]
+Description=ITSM BullMQ Worker
+After=network.target
+
+[Service]
+Type=simple
+User=${APP_USER}
+WorkingDirectory=${APP_DIR}
+Environment=NODE_ENV=${NODE_ENV}
+ExecStart=${BUN_BIN} run src/jobs/worker.ts
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+  sudo systemctl daemon-reload
+  sudo systemctl enable ${WORKER_SERVICE_NAME}
+  log "Worker service created and enabled."
+else
+  log "Service ${WORKER_SERVICE_NAME} already exists."
 fi
 echo ""
 
@@ -158,13 +198,13 @@ NEXT_DIST_DIR=".next-deploy" "${BUN_BIN}" run build
 
 # --- Atomic swap & restart (downtime is only these three commands) ---
 log "Stopping service and swapping build... (downtime starts now)"
-sudo systemctl stop ${SERVICE_NAME} || true
+sudo systemctl stop ${SERVICE_NAME} ${WORKER_SERVICE_NAME} || true
 
 mv "${APP_DIR}/.next" "${APP_DIR}/.next-old"
 mv "${APP_DIR}/.next-deploy" "${APP_DIR}/.next"
 
-log "Starting service..."
-sudo systemctl start ${SERVICE_NAME}
+log "Starting services..."
+sudo systemctl start ${SERVICE_NAME} ${WORKER_SERVICE_NAME}
 
 log "Waiting for application to become ready..."
 READY=0
@@ -181,10 +221,10 @@ if [ "${READY}" = "1" ]; then
   rm -rf "${APP_DIR}/.next-old"
 else
   warn "New build did not become ready within 60s. Restoring previous build..."
-  sudo systemctl stop ${SERVICE_NAME} || true
+  sudo systemctl stop ${SERVICE_NAME} ${WORKER_SERVICE_NAME} || true
   rm -rf "${APP_DIR}/.next"
   mv "${APP_DIR}/.next-old" "${APP_DIR}/.next"
-  sudo systemctl start ${SERVICE_NAME} || true
+  sudo systemctl start ${SERVICE_NAME} ${WORKER_SERVICE_NAME} || true
 
   log "Waiting for restored application to become ready..."
   RESTORED=0
@@ -211,8 +251,9 @@ log "  Deployment Complete!"
 log "========================================="
 log ""
 log "Service status:"
-sudo systemctl status ${SERVICE_NAME} --no-pager || true
+sudo systemctl status ${SERVICE_NAME} ${WORKER_SERVICE_NAME} --no-pager || true
 log ""
 log "App running at: http://localhost:${PORT}"
-log "Logs: journalctl -u ${SERVICE_NAME} -f"
+log "Web logs: journalctl -u ${SERVICE_NAME} -f"
+log "Worker logs: journalctl -u ${WORKER_SERVICE_NAME} -f"
 echo "DEPLOY_SUCCESS"

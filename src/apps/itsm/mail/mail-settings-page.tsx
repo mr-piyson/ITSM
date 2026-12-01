@@ -494,9 +494,10 @@ function ContractRemindersSection() {
 				</CardTitle>
 				<CardDescription>
 					Daily digest of active contracts reaching their reminder dates.
-					Recipients come from the mail settings above. Schedule a daily call to{" "}
-					<code className="text-[10px]">/api/cron/contract-reminders</code> to
-					automate it.
+					Recipients come from the mail settings above. Automation runs in the
+					BullMQ worker;{" "}
+					<code className="text-[10px]">GET /api/cron/contract-reminders</code>{" "}
+					remains a manual trigger.
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="space-y-4">
@@ -624,10 +625,9 @@ function DailyReportSection() {
 				</CardTitle>
 				<CardDescription>
 					Send one daily email to the selected ITSM users and extra addresses.
-					Schedule a daily GET to{" "}
-					<code className="text-[10px]">/api/cron/daily-report</code> with the{" "}
-					<code className="text-[10px]">CRON_SECRET</code> bearer token to
-					automate it.
+					Automation runs in the BullMQ worker;{" "}
+					<code className="text-[10px]">GET /api/cron/daily-report</code>{" "}
+					remains a manual trigger.
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="space-y-4">

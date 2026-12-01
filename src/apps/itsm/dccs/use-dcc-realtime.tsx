@@ -90,14 +90,13 @@ export function useDccRealtime() {
 	const intervalMsRef = useRef(intervalMs);
 	const isCheckingRef = useRef(isChecking);
 	const settingsHydratedRef = useRef(false);
-	const initialCheckRef = useRef(false);
 	const saveQueueRef = useRef<Promise<unknown>>(Promise.resolve());
 	pollingRef.current = pollingEnabled;
 	intervalMsRef.current = intervalMs;
 	isCheckingRef.current = isChecking;
 
-	// Load the persisted pause/interval state once. Until it arrives, no
-	// automatic check runs so a paused worker stays paused across reloads.
+	// Load the persisted pause/interval state once. The cached value is used on
+	// first paint; the DB value becomes authoritative as soon as it arrives.
 	const settings = settingsQuery.data;
 	useEffect(() => {
 		if (settingsHydratedRef.current || !settings) return;
@@ -179,19 +178,18 @@ export function useDccRealtime() {
 	checkAllMutationRef.current = checkAllMutation;
 	utilsRef.current = utils;
 
-	const runCheck = useRef(async (automatic = false) => {
+	// Manual "Check now" stays immediate; automatic checks run in BullMQ.
+	const runCheck = useRef(async () => {
 		if (isCheckingRef.current) return;
 		isCheckingRef.current = true;
 		setIsChecking(true);
 		try {
-			await checkAllMutationRef.current.mutateAsync(
-				automatic ? { automatic: true } : undefined,
-			);
+			await checkAllMutationRef.current.mutateAsync();
 			await utilsRef.current.dccs.listWithRecentLogs.invalidate();
 			await utilsRef.current.dccs.dashboard.invalidate();
 			setLastChecked(new Date());
 		} catch {
-			// silent
+			// tRPC surfaces the error.
 		} finally {
 			isCheckingRef.current = false;
 			setIsChecking(false);
@@ -210,24 +208,28 @@ export function useDccRealtime() {
 		return () => clearInterval(id);
 	}, [settingsReady, pollingEnabled]);
 
-	// Polling loop – stopped entirely while paused.
+	// The worker owns automatic checks. This interval only refreshes the view so
+	// logs written by BullMQ appear without a reload.
 	useEffect(() => {
 		if (!settingsReady || !pollingEnabled) return;
 		const id = setInterval(() => {
-			if (!pollingRef.current || isCheckingRef.current) return;
-			void runCheck.current(true);
+			if (!pollingRef.current) return;
+			void utilsRef.current.dccs.listWithRecentLogs.invalidate();
+			void utilsRef.current.dccs.dashboard.invalidate();
 		}, intervalMs);
 		return () => clearInterval(id);
 	}, [settingsReady, pollingEnabled, intervalMs]);
 
-	// One automatic check on mount, only if monitoring is enabled.
+	// Keep the displayed time in sync with the newest log written by the worker.
 	useEffect(() => {
-		if (!settingsReady || initialCheckRef.current) return;
-		initialCheckRef.current = true;
-		if (settings?.enabled ?? true) {
-			void runCheck.current(true);
+		const times = dccs
+			.flatMap((dcc) => dcc.recentLogs ?? [])
+			.map((log) => (log.checkedAt ? new Date(log.checkedAt).getTime() : NaN))
+			.filter((time) => Number.isFinite(time));
+		if (times.length > 0) {
+			setLastChecked(new Date(Math.max(...times)));
 		}
-	}, [settingsReady, settings?.enabled]);
+	}, [dccs]);
 
 	const checkNow = () => void runCheck.current();
 

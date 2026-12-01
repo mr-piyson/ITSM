@@ -1,16 +1,8 @@
-import { NextResponse } from "next/server";
-
-import { checkCronSecret } from "@/lib/cron";
-import { runDailyReport } from "@/lib/daily-report-mail";
+import { enqueueFromCronRequest } from "@/jobs/http";
+import { JOB_NAMES } from "@/jobs/job-names";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-	const unauthorized = checkCronSecret(request);
-	if (unauthorized) {
-		return unauthorized;
-	}
-
-	const result = await runDailyReport();
-	return NextResponse.json(result, { status: result.ok ? 200 : 500 });
+	return enqueueFromCronRequest(request, JOB_NAMES.dailyReport);
 }

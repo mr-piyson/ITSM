@@ -31,17 +31,17 @@
 | Module | Highlights |
 | --- | --- |
 | **Assets** | Full CRUD, asset grid/table, details dialog, ownership history, bookings |
-| **Bookings** | Assign assets with due/return dates, automatic overdue detection (cron) |
+| **Bookings** | Assign assets with due/return dates, automatic overdue detection (BullMQ) |
 | **Printers** | Inventory with firmware, toners, and an auditable action log |
-| **Servers** | Server inventory with scheduled maintenance tracking (cron) |
-| **Backup Tapes** | Tape library with expiration monitoring (cron) |
+| **Servers** | Server inventory with scheduled maintenance tracking (BullMQ) |
+| **Backup Tapes** | Tape library with expiration monitoring (BullMQ) |
 | **Stock** | Inventory items organized by category |
 
 ### 📦 Procurement
 
 - **Purchases & Services** — purchase orders, vendors, VAT and currency tracking, attachments
 - **Vendors** — directory with contacts
-- **Contracts** — vendor contracts with automated reminder emails (cron)
+- **Contracts** — vendor contracts with automated reminder emails (BullMQ)
 
 ### 👥 Employee & HR Services
 
@@ -131,7 +131,22 @@ Create a `.env` file in the project root and configure the following:
 | `AZURE_TENANT_ID` | ✅ | Microsoft Entra tenant ID |
 | `COOKIE_SECURE` | ✅ | `true` / `false` — use secure cookies over HTTPS |
 | `CRON_SECRET` | ❌ | Secret used to guard cron endpoints |
+| `REDIS_URL` | ❌ | Redis connection URL for BullMQ (defaults to `redis://127.0.0.1:6379`) |
 | `APP_URL` | ❌ | Public application URL |
+
+### Background jobs (BullMQ)
+
+All scheduled work runs in a separate worker process:
+
+```bash
+# Terminal 1
+bun run dev
+
+# Terminal 2 (requires Redis)
+bun run worker
+```
+
+The worker registers its schedules at startup. Job definitions and cron patterns live in `src/jobs/definitions.ts`. The `/api/cron/*` endpoints still work as manual triggers; append `?force=1` to bypass the once-per-day dedupe guard. The production deploy script manages an `itsm-worker.service` systemd unit.
 
 ### Run Locally
 
