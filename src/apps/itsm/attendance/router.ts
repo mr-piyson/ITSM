@@ -106,6 +106,12 @@ function formatLocalOffset(date: Date, offsetMinutes: number): string {
 	return `${shifted.getUTCFullYear()}-${pad(shifted.getUTCMonth() + 1)}-${pad(shifted.getUTCDate())}T${pad(shifted.getUTCHours())}:${pad(shifted.getUTCMinutes())}:${pad(shifted.getUTCSeconds())}${offsetMinutes >= 0 ? "+" : "-"}${pad(Math.floor(Math.abs(offsetMinutes) / 60))}:${pad(Math.abs(offsetMinutes) % 60)}`;
 }
 
+function truncateToMinute(date: Date): Date {
+	const d = new Date(date);
+	d.setSeconds(0, 0);
+	return d;
+}
+
 function normalizeLocalDateTime(value: string): string {
 	if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) {
 		return `${value}:00`;
@@ -687,11 +693,13 @@ export const router = tRpcRouter({
 				const isSingleOut =
 					!hasMultiple && Boolean(dayLogs[0].deviceIp?.includes("172.18.1.80"));
 
-				const checkInTime = isSingleOut ? null : dayLogs[0].datetime;
+				const checkInTime = isSingleOut
+					? null
+					: truncateToMinute(dayLogs[0].datetime);
 				const checkOutTime = isSingleOut
-					? dayLogs[0].datetime
+					? truncateToMinute(dayLogs[0].datetime)
 					: hasMultiple
-						? dayLogs[dayLogs.length - 1].datetime
+						? truncateToMinute(dayLogs[dayLogs.length - 1].datetime)
 						: null;
 
 				const workStart = new Date(cursor);

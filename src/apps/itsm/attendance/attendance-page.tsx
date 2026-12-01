@@ -22,7 +22,9 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { trpc } from "@/trpc/react";
-import type { AttendanceEmployee } from "@/apps/itsm/attendance/router";
+import type { AttendanceEmployee, DailyAttendance } from "@/apps/itsm/attendance/router";
+import { ExportButtons } from "@/apps/itsm/reports/export-buttons";
+import { exportRowsToPdf } from "@/apps/itsm/reports/pdf-export";
 
 import { AttendanceTable } from "./attendance-table";
 
@@ -54,6 +56,28 @@ function formatMinutes(minutes: number): string {
 		return `${h}h`;
 	}
 	return `${m}m`;
+}
+
+const STATUS_LABELS: Record<DailyAttendance["status"], string> = {
+	present: "On Time",
+	late: "Late",
+	absent: "Absent",
+	weekend: "Weekend",
+	future: "Upcoming",
+};
+
+function getWeekday(dateStr: string): string {
+	const [y, m, d] = dateStr.split("-");
+	const dateObj = new Date(Number(y), Number(m) - 1, Number(d));
+	return dateObj.toLocaleDateString("en-US", { weekday: "long" });
+}
+
+function csvCell(value: string): string {
+	return `"${value.replace(/"/g, '""')}"`;
+}
+
+function pad2(n: number): string {
+	return n < 10 ? `0${n}` : `${n}`;
 }
 
 export function AttendancePage() {
@@ -162,6 +186,77 @@ export function AttendancePage() {
 		return `${startLabel} – ${endLabel}`;
 	}, [month, year]);
 
+	const exportDisabled = !summary || summary.days.length === 0;
+
+	const handleCsv = () => {
+		if (!summary) return;
+		const monthName = MONTHS[month - 1];
+		const meta = [
+			["Employee", employee ? `${employee.name} (${employee.empCode})` : ""],
+			["Period", `${monthName} ${year}`],
+			["Range", dateRangeLabel],
+			["Present", String(summary.presentDays)],
+			["Absent", String(summary.absentDays)],
+			["Late", formatMinutes(summary.totalLateMinutes)],
+			["Extra Hours", formatMinutes(summary.totalExtraMinutes)],
+			[],
+		];
+		const header = [
+			"Day",
+			"Date",
+			"Check In",
+			"Check Out",
+			"Status",
+			"Late",
+			"Extra Hours",
+		];
+		const rows = summary.days.map((day) => [
+			getWeekday(day.date),
+			day.date,
+			day.checkIn ?? "-",
+			day.checkOut ?? "-",
+			STATUS_LABELS[day.status],
+			formatMinutes(day.lateMinutes),
+			formatMinutes(day.extraMinutes),
+		]);
+		const lines = [...meta, header, ...rows]
+			.map((cols) => cols.map(csvCell).join(","))
+			.join("\r\n");
+		const blob = new Blob([`\uFEFF${lines}`], {
+			type: "text/csv;charset=utf-8;",
+		});
+		const url = URL.createObjectURL(blob);
+		const link = document.createElement("a");
+		link.href = url;
+		link.download = `attendance-${empCode}-${year}-${pad2(month)}.csv`;
+		link.click();
+		URL.revokeObjectURL(url);
+	};
+
+	const handlePdf = () => {
+		if (!summary) return;
+		const monthName = MONTHS[month - 1];
+		const balance =
+			summary.totalLateMinutes > summary.totalExtraMinutes
+				? `Late ${formatMinutes(summary.totalLateMinutes - summary.totalExtraMinutes)}`
+				: `Extra ${formatMinutes(summary.totalExtraMinutes - summary.totalLateMinutes)}`;
+		exportRowsToPdf({
+			fileName: `attendance-${empCode}-${year}-${pad2(month)}`,
+			title: `Attendance — ${employee?.name ?? ""} (${employee?.empCode ?? empCode ?? ""})`,
+			subtitle: `${monthName} ${year} · ${dateRangeLabel} · Present ${summary.presentDays} · Absent ${summary.absentDays} · Late ${formatMinutes(summary.totalLateMinutes)} · Extra ${formatMinutes(summary.totalExtraMinutes)} · ${balance}`,
+			columns: [
+				{ header: "Day", getValue: (row) => getWeekday(row.date), widthWeight: 1.4 },
+				{ header: "Date", getValue: (row) => row.date, widthWeight: 1.4 },
+				{ header: "Check In", getValue: (row) => row.checkIn ?? "-", widthWeight: 1 },
+				{ header: "Check Out", getValue: (row) => row.checkOut ?? "-", widthWeight: 1 },
+				{ header: "Status", getValue: (row) => STATUS_LABELS[row.status], widthWeight: 1.3 },
+				{ header: "Late", getValue: (row) => formatMinutes(row.lateMinutes), widthWeight: 1 },
+				{ header: "Extra Hours", getValue: (row) => formatMinutes(row.extraMinutes), widthWeight: 1.3 },
+			],
+			rows: summary.days,
+		});
+	};
+
 	return (
 		<div className="flex h-full min-h-0 flex-col space-y-4 p-4 md:p-6">
 			<div className="flex min-w-0 flex-col gap-4">
@@ -174,6 +269,11 @@ export function AttendancePage() {
 								: "Enter an employee ID to view attendance"}
 						</p>
 					</div>
+					<ExportButtons
+						onCsv={handleCsv}
+						onPdf={handlePdf}
+						disabled={exportDisabled}
+					/>
 				</div>
 
 				<div className="flex flex-wrap items-end gap-3">
