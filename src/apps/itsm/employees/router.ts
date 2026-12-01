@@ -51,6 +51,13 @@ export type EmployeeOrgNode = {
 	createdOn: string | null;
 	leftDate: string | null;
 	reportingTo: string | null;
+	reportingToStatus:
+		| "root"
+		| "active"
+		| "left"
+		| "off-payroll"
+		| "non-staff"
+		| "missing";
 };
 
 function toString(value: unknown): string | null {
@@ -85,7 +92,29 @@ function normalizeOracleOrgNode(row: Row): EmployeeOrgNode {
 		createdOn: toString(row[6]),
 		leftDate: toString(row[7]),
 		reportingTo: toString(row[8]),
+		reportingToStatus: normalizeReportingStatus(row[9]),
 	};
+}
+
+function normalizeReportingStatus(
+	value: unknown,
+): EmployeeOrgNode["reportingToStatus"] {
+	switch (String(value ?? "")) {
+		case "root":
+			return "root";
+		case "active":
+			return "active";
+		case "left":
+			return "left";
+		case "off-payroll":
+			return "off-payroll";
+		case "non-staff":
+			return "non-staff";
+		case "missing":
+			return "missing";
+		default:
+			throw new Error(`Unexpected reporting-to status: ${String(value)}`);
+	}
 }
 
 export const router = tRpcRouter({
@@ -152,9 +181,8 @@ export const router = tRpcRouter({
 	}),
 
 	/**
-	 * Flat reporting hierarchy source for the org chart: active staff on
-	 * payroll. `reportingTo` links each employee to their manager's
-	 * EMPL_CODE; the client assembles the tree.
+	 * Flat reporting hierarchy source for the org chart: staff on payroll.
+	 * Manager status is returned without exposing inactive employee details.
 	 */
 	orgChart: protectedProcedure.query(
 		async ({ ctx }): Promise<EmployeeOrgNode[]> => {
@@ -164,8 +192,21 @@ export const router = tRpcRouter({
 				const result = await oracleConn.execute(
 					`SELECT tem.EMPL_CODE, tem.EMPL_PNAME, tem.EMPL_STAFF_WORKR,
 					        tem.EMAIL_ID, tem.EMPL_ON_PAYROLL, tem.EMP_PIC_PATH,
-					        tem.CREATED_ON, tem.LEFT_DATE, tem.REPORTING_TO
+					        tem.CREATED_ON, tem.LEFT_DATE, tem.REPORTING_TO,
+					        CASE
+					          WHEN TRIM(tem.REPORTING_TO) IS NULL
+					            OR TRIM(tem.REPORTING_TO) = TRIM(tem.EMPL_CODE) THEN 'root'
+					          WHEN manager.EMPL_CODE IS NULL THEN 'missing'
+					          WHEN manager.LEFT_DATE IS NOT NULL THEN 'left'
+					          WHEN NVL(manager.EMPL_STAFF_WORKR, 'W') != 'S' THEN 'non-staff'
+					          WHEN NVL(manager.EMPL_ON_PAYROLL, 'N') != 'Y' THEN 'off-payroll'
+					          ELSE 'active'
+					        END AS REPORTING_TO_STATUS
 					 FROM T633_EMPL_MASTER tem
+					 LEFT JOIN T633_EMPL_MASTER manager
+					   ON TRIM(manager.EMPL_CODE) = TRIM(tem.REPORTING_TO)
+					  AND manager.T627_DESGN_CODE != 'VISIT'
+					  AND manager.EMPL_CODE NOT LIKE '%-0%'
 					 WHERE tem.T627_DESGN_CODE != 'VISIT'
 					   AND tem.EMPL_CODE NOT LIKE '%-0%'
 					   AND tem.EMPL_STAFF_WORKR = 'S'

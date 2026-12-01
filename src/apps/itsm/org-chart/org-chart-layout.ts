@@ -14,6 +14,36 @@ export type EmployeeFlowNode = Node<EmployeeNodeData, "employee">;
 const NODE_WIDTH = 248;
 const NODE_HEIGHT = 92;
 
+export function getEmployeeBranch(
+	employees: EmployeeOrgNode[],
+	rootCode: string,
+): EmployeeOrgNode[] {
+	const byCode = new Map(
+		employees.map((employee) => [employee.emplCode, employee]),
+	);
+	const childrenOf = new Map<string, EmployeeOrgNode[]>();
+	for (const employee of employees) {
+		const manager = employee.reportingTo?.trim();
+		if (!manager || !byCode.has(manager)) continue;
+		const children = childrenOf.get(manager);
+		if (children) children.push(employee);
+		else childrenOf.set(manager, [employee]);
+	}
+
+	const branch: EmployeeOrgNode[] = [];
+	const visited = new Set<string>();
+	const visit = (code: string) => {
+		if (visited.has(code)) return;
+		const employee = byCode.get(code);
+		if (!employee) return;
+		visited.add(code);
+		branch.push(employee);
+		for (const child of childrenOf.get(code) ?? []) visit(child.emplCode);
+	};
+	visit(rootCode);
+	return branch;
+}
+
 /**
  * Turns the flat employee list into a parent → children tree and lays it out
  * top-down with Dagre. Guards against cycles (a manager chain that loops back)

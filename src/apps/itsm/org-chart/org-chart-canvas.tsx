@@ -91,7 +91,7 @@ function OrgChartInner({ employees }: { employees: EmployeeOrgNode[] }) {
 
 	return (
 		<OrgChartContext.Provider value={actions}>
-			<div className="relative h-full min-h-0 w-full">
+			<div className="relative h-full min-h-0 w-full flex-1">
 				<div
 					role="search"
 					className="absolute left-4 top-4 z-10 flex w-72 items-center gap-2 rounded-md border bg-background/95 px-2.5 shadow-sm backdrop-blur focus-within:border-ring"
