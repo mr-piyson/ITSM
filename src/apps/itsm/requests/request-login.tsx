@@ -28,12 +28,11 @@ export function RequestLogin({ next }: { next: LoginDestination }) {
 					</CardDescription>
 				</CardHeader>
 				<CardContent>
+					<Link href={microsoftHref} className="w-full justify-center" >
 					<Button
 						variant="outline"
 						className="w-full font-bold"
-						nativeButton={false}
-						render={<Link href={microsoftHref} className="w-full justify-center" />}
-					>
+						>
 						<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 23 23" className="size-4">
 							<path fill="#f35325" d="M1 1h10v10H1z" />
 							<path fill="#81bc06" d="M12 1h10v10H12z" />
@@ -42,6 +41,7 @@ export function RequestLogin({ next }: { next: LoginDestination }) {
 						</svg>
 						Sign in with Microsoft
 					</Button>
+						</Link>
 				</CardContent>
 			</Card>
 		</div>

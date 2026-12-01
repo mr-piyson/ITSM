@@ -378,6 +378,12 @@ model dcc_connectivity_logs {
   @@index([dcc_id], map: "idx_dcc_logs_dcc")
 }
 
+model dcc_monitor_settings {
+  id          Int     @id
+  enabled     Boolean @default(true)
+  interval_ms Int     @default(15000)
+}
+
 model dccs {
   id                     Int                     @id @default(autoincrement())
   name                   String                  @db.VarChar(100)

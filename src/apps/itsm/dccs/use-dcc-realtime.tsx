@@ -1,10 +1,14 @@
 "use client";
 
-import { Pause, Play, RefreshCw, X } from "lucide-react";
+import { Pause, Play, RefreshCw } from "lucide-react";
 import { parseAsString, useQueryState } from "nuqs";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import type {
+	DccMonitorInterval,
+	DccMonitorSettings,
+} from "@/lib/dcc-monitor-settings";
 import { cn } from "@/lib/utils";
 import { trpc } from "@/trpc/react";
 
@@ -33,28 +37,77 @@ export function useDccRealtime() {
 	});
 	const { data: dashboard } = trpc.dccs.dashboard.useQuery();
 	const checkAllMutation = trpc.dccs.checkAllConnectivity.useMutation();
+	const settingsQuery = trpc.dccs.monitorSettings.get.useQuery(undefined, {
+		staleTime: 30_000,
+	});
+	const saveSettings = trpc.dccs.monitorSettings.save.useMutation();
 
-	const [pollingEnabled, setPollingEnabled] = useState(true);
-	const [intervalMs, setIntervalMs] = useState(15_000);
-	const [countdown, setCountdown] = useState(15);
+	const [pollingEnabled, setPollingEnabledState] = useState(true);
+	const [intervalMs, setIntervalMsState] = useState<DccMonitorInterval>(
+		INTERVAL_OPTIONS[0].value,
+	);
+	const [countdown, setCountdown] = useState(INTERVAL_OPTIONS[0].value / 1000);
 	const [lastChecked, setLastChecked] = useState<Date | null>(null);
 	const [isChecking, setIsChecking] = useState(false);
 
 	const pollingRef = useRef(pollingEnabled);
 	const intervalMsRef = useRef(intervalMs);
 	const isCheckingRef = useRef(isChecking);
+	const settingsHydratedRef = useRef(false);
+	const initialCheckRef = useRef(false);
+	const saveQueueRef = useRef<Promise<unknown>>(Promise.resolve());
 	pollingRef.current = pollingEnabled;
 	intervalMsRef.current = intervalMs;
 	isCheckingRef.current = isChecking;
 
-	const runCheck = useRef(async () => {
+	// Load the persisted pause/interval state once. Until it arrives, no
+	// automatic check runs so a paused worker stays paused across reloads.
+	const settings = settingsQuery.data;
+	useEffect(() => {
+		if (settingsHydratedRef.current || !settings) return;
+		settingsHydratedRef.current = true;
+		setPollingEnabledState(settings.enabled);
+		setIntervalMsState(settings.intervalMs);
+		setCountdown(settings.intervalMs / 1000);
+	}, [settings]);
+
+	const settingsReady = !!settings;
+
+	const persistSettings = (next: DccMonitorSettings) => {
+		saveQueueRef.current = saveQueueRef.current
+			.then(() => saveSettings.mutateAsync(next))
+			.then(() => utils.dccs.monitorSettings.get.invalidate())
+			.catch(() => undefined);
+	};
+
+	const setPollingEnabled = (enabled: boolean) => {
+		setPollingEnabledState(enabled);
+		setCountdown(intervalMsRef.current / 1000);
+		persistSettings({ enabled, intervalMs: intervalMsRef.current });
+	};
+
+	const setIntervalMs = (value: number) => {
+		const interval = value as DccMonitorInterval;
+		setIntervalMsState(interval);
+		setCountdown(interval / 1000);
+		persistSettings({ enabled: pollingRef.current, intervalMs: interval });
+	};
+
+	const checkAllMutationRef = useRef(checkAllMutation);
+	const utilsRef = useRef(utils);
+	checkAllMutationRef.current = checkAllMutation;
+	utilsRef.current = utils;
+
+	const runCheck = useRef(async (automatic = false) => {
 		if (isCheckingRef.current) return;
 		isCheckingRef.current = true;
 		setIsChecking(true);
 		try {
-			await checkAllMutation.mutateAsync();
-			await utils.dccs.listWithRecentLogs.invalidate();
-			await utils.dccs.dashboard.invalidate();
+			await checkAllMutationRef.current.mutateAsync(
+				automatic ? { automatic: true } : undefined,
+			);
+			await utilsRef.current.dccs.listWithRecentLogs.invalidate();
+			await utilsRef.current.dccs.dashboard.invalidate();
 			setLastChecked(new Date());
 		} catch {
 			// silent
@@ -65,32 +118,37 @@ export function useDccRealtime() {
 		}
 	});
 
-	// Countdown timer
+	// Countdown timer – cleared entirely while paused.
 	useEffect(() => {
+		if (!settingsReady || !pollingEnabled) return;
 		const id = setInterval(() => {
-			if (!pollingRef.current) return;
 			setCountdown((prev) =>
 				prev <= 1 ? intervalMsRef.current / 1000 : prev - 1,
 			);
 		}, 1000);
 		return () => clearInterval(id);
-	}, []);
+	}, [settingsReady, pollingEnabled]);
 
-	// Polling interval
+	// Polling loop – stopped entirely while paused.
 	useEffect(() => {
+		if (!settingsReady || !pollingEnabled) return;
 		const id = setInterval(() => {
 			if (!pollingRef.current || isCheckingRef.current) return;
-			runCheck.current();
+			void runCheck.current(true);
 		}, intervalMs);
 		return () => clearInterval(id);
-	}, [intervalMs]);
+	}, [settingsReady, pollingEnabled, intervalMs]);
 
-	// Initial check on mount
+	// One automatic check on mount, only if monitoring is enabled.
 	useEffect(() => {
-		runCheck.current();
-	}, []);
+		if (!settingsReady || initialCheckRef.current) return;
+		initialCheckRef.current = true;
+		if (settings?.enabled) {
+			void runCheck.current(true);
+		}
+	}, [settingsReady, settings?.enabled]);
 
-	const checkNow = () => runCheck.current();
+	const checkNow = () => void runCheck.current();
 
 	const invalidate = () => {
 		utils.dccs.listWithRecentLogs.invalidate();

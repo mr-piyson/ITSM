@@ -70,3 +70,13 @@ CREATE TABLE IF NOT EXISTS dcc_connectivity_logs (
 	KEY idx_dcc_logs_checked (checked_at),
 	CONSTRAINT fk_dcc_logs_dcc FOREIGN KEY (dcc_id) REFERENCES dccs (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Global DCC monitoring state shared by the dashboard poller and the cron worker.
+-- Pause/Resume in the UI writes row 1; both workers skip automatic checks while
+-- enabled = 0. "Check now" always runs regardless of this flag.
+CREATE TABLE IF NOT EXISTS dcc_monitor_settings (
+	id INT PRIMARY KEY,
+	enabled TINYINT(1) NOT NULL DEFAULT 1,
+	interval_ms INT NOT NULL DEFAULT 15000
+);
+INSERT IGNORE INTO dcc_monitor_settings (id, enabled, interval_ms) VALUES (1, 1, 15000);

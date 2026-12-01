@@ -1,6 +1,10 @@
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { z } from "zod";
 
+import {
+	getDccMonitorSettings,
+	saveDccMonitorSettings,
+} from "@/lib/dcc-monitor-settings";
 import { protectedProcedure, router as tRpcRouter } from "@/server/trpc";
 
 type Row = RowDataPacket & Record<string, unknown>;
@@ -76,6 +80,26 @@ const createSchema = z.object({
 const updateSchema = z.object({
 	id: z.coerce.number().int().positive(),
 	data: createSchema,
+});
+
+const monitorSettingsSchema = z.object({
+	enabled: z.boolean(),
+	intervalMs: z.union([
+		z.literal(15_000),
+		z.literal(30_000),
+		z.literal(60_000),
+	]),
+});
+
+const monitorSettingsRouter = tRpcRouter({
+	get: protectedProcedure.query(() => getDccMonitorSettings()),
+
+	save: protectedProcedure
+		.input(monitorSettingsSchema)
+		.mutation(async ({ input }) => {
+			await saveDccMonitorSettings(input);
+			return { success: true };
+		}),
 });
 
 function toStringValue(value: unknown): string | null {
@@ -491,73 +515,90 @@ export const router = tRpcRouter({
 			},
 		),
 
-	checkAllConnectivity: protectedProcedure.mutation(
-		async ({ ctx }): Promise<{ checked: number }> => {
-			const [dccRows] = await ctx.db.iss.execute<Row[]>(
-				`SELECT id, ip_address, card_reader_ip
-				 FROM dccs
-				 WHERE inActive = 0`,
-			);
+	checkAllConnectivity: protectedProcedure
+		.input(z.object({ automatic: z.boolean().optional() }).optional())
+		.mutation(
+			async ({
+				ctx,
+				input,
+			}): Promise<{ checked: number; skipped?: boolean }> => {
+				const automatic = input?.automatic === true;
+				if (automatic && !(await getDccMonitorSettings()).enabled) {
+					return { checked: 0, skipped: true };
+				}
 
-			if (dccRows.length === 0) {
-				return { checked: 0 };
-			}
+				const [dccRows] = await ctx.db.iss.execute<Row[]>(
+					`SELECT id, ip_address, card_reader_ip
+					 FROM dccs
+					 WHERE inActive = 0`,
+				);
 
-			const { runPing } = await import("@/lib/dcc-connectivity");
+				if (dccRows.length === 0) {
+					return { checked: 0 };
+				}
 
-			const results = await Promise.all(
-				dccRows.map(async (row) => {
-					const id = Number(row.id);
-					const [piPing, readerPing] = await Promise.all([
-						row.ip_address
-							? runPing(String(row.ip_address))
-							: { reachable: false, latencyMs: null },
-						row.card_reader_ip
-							? runPing(String(row.card_reader_ip))
-							: { reachable: false, latencyMs: null },
+				const { runPing } = await import("@/lib/dcc-connectivity");
+
+				const results = await Promise.all(
+					dccRows.map(async (row) => {
+						const id = Number(row.id);
+						const [piPing, readerPing] = await Promise.all([
+							row.ip_address
+								? runPing(String(row.ip_address))
+								: { reachable: false, latencyMs: null },
+							row.card_reader_ip
+								? runPing(String(row.card_reader_ip))
+								: { reachable: false, latencyMs: null },
+						]);
+						const status: "connected" | "disconnected" =
+							piPing.reachable && readerPing.reachable
+								? "connected"
+								: "disconnected";
+						return { id, status, piPing, readerPing };
+					}),
+				);
+
+				// Pause may have been pressed while the pings were in flight.
+				if (automatic && !(await getDccMonitorSettings()).enabled) {
+					return { checked: 0, skipped: true };
+				}
+
+				if (results.length > 0) {
+					const logValues = results
+						.map(() => `(?, ?, ?, ?, ?, ?, ?)`)
+						.join(", ");
+					const logParams = results.flatMap((r) => [
+						r.id,
+						r.status,
+						r.piPing.reachable ? 1 : 0,
+						r.piPing.latencyMs,
+						r.readerPing.reachable ? 1 : 0,
+						r.readerPing.latencyMs,
+						ctx.user.id,
 					]);
-					const status: "connected" | "disconnected" =
-						piPing.reachable && readerPing.reachable
-							? "connected"
-							: "disconnected";
-					return { id, status, piPing, readerPing };
-				}),
-			);
+					await ctx.db.iss.execute(
+						`INSERT INTO dcc_connectivity_logs
+						 (dcc_id, status, dcc_reachable, dcc_ping_latency_ms,
+						  reader_reachable, reader_ping_latency_ms, \`user\`)
+						 VALUES ${logValues}`,
+						logParams,
+					);
 
-			if (results.length > 0) {
-				const logValues = results.map(() => `(?, ?, ?, ?, ?, ?, ?)`).join(", ");
-				const logParams = results.flatMap((r) => [
-					r.id,
-					r.status,
-					r.piPing.reachable ? 1 : 0,
-					r.piPing.latencyMs,
-					r.readerPing.reachable ? 1 : 0,
-					r.readerPing.latencyMs,
-					ctx.user.id,
-				]);
-				await ctx.db.iss.execute(
-					`INSERT INTO dcc_connectivity_logs
-					 (dcc_id, status, dcc_reachable, dcc_ping_latency_ms,
-					  reader_reachable, reader_ping_latency_ms, \`user\`)
-					 VALUES ${logValues}`,
-					logParams,
-				);
+					const caseClauses = results
+						.map((r) => `WHEN id = ${r.id} THEN '${r.status}'`)
+						.join(" ");
+					const ids = results.map((r) => r.id);
+					await ctx.db.iss.execute(
+						`UPDATE dccs
+						 SET last_checked_at = NOW(),
+						     last_status = CASE ${caseClauses} END
+						 WHERE id IN (${ids.join(",")})`,
+					);
+				}
 
-				const caseClauses = results
-					.map((r) => `WHEN id = ${r.id} THEN '${r.status}'`)
-					.join(" ");
-				const ids = results.map((r) => r.id);
-				await ctx.db.iss.execute(
-					`UPDATE dccs
-					 SET last_checked_at = NOW(),
-					     last_status = CASE ${caseClauses} END
-					 WHERE id IN (${ids.join(",")})`,
-				);
-			}
-
-			return { checked: results.length };
-		},
-	),
+				return { checked: results.length };
+			},
+		),
 
 	ping: protectedProcedure
 		.input(
@@ -592,4 +633,6 @@ export const router = tRpcRouter({
 				);
 			},
 		),
+
+	monitorSettings: monitorSettingsRouter,
 });

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 
 import { checkCronSecret } from "@/lib/cron";
 import { runPing } from "@/lib/dcc-connectivity";
+import { getDccMonitorSettings } from "@/lib/dcc-monitor-settings";
 import db from "@/lib/database";
 
 export const dynamic = "force-dynamic";
@@ -29,12 +30,23 @@ function toTimestamp(value: unknown): number | null {
  * The external scheduler (systemd timer / crontab / Vercel cron) should hit
  * GET /api/cron/dcc-connectivity on a frequent cadence (e.g. every minute).
  * Each device is only actually checked once its check_interval_seconds has
- * elapsed since the last check.
+ * elapsed since the last check. Automatic checks are skipped while monitoring
+ * is paused in the DCC UI; "Check now" always runs.
  */
 export async function GET(request: Request) {
 	const unauthorized = checkCronSecret(request);
 	if (unauthorized) {
 		return unauthorized;
+	}
+
+	const settings = await getDccMonitorSettings();
+	if (!settings.enabled) {
+		return NextResponse.json({
+			ok: true,
+			checked: 0,
+			skipped: 0,
+			paused: true,
+		});
 	}
 
 	const [rows] = await db.iss.execute<Row[]>(
@@ -66,7 +78,7 @@ export async function GET(request: Request) {
 		return now - last >= intervalMs;
 	});
 
-	const results = await Promise.all(
+	const checks = await Promise.all(
 		due.map(async (row) => {
 			const [piPing, readerPing] = await Promise.all([
 				row.ip_address
@@ -80,6 +92,23 @@ export async function GET(request: Request) {
 			const status: "connected" | "disconnected" =
 				piPing.reachable && readerPing.reachable ? "connected" : "disconnected";
 
+			return { row, status, piPing, readerPing };
+		}),
+	);
+
+	// Pause may have been pressed while the pings were in flight.
+	if (!(await getDccMonitorSettings()).enabled) {
+		return NextResponse.json({
+			ok: true,
+			total: rawRows.length,
+			checked: 0,
+			skipped: rawRows.length,
+			paused: true,
+		});
+	}
+
+	const results = await Promise.all(
+		checks.map(async ({ row, status, piPing, readerPing }) => {
 			await db.iss.execute<ResultSetHeader>(
 				`INSERT INTO dcc_connectivity_logs
 				 (dcc_id, status, dcc_reachable, dcc_ping_latency_ms,
