@@ -13,7 +13,7 @@ export type EmployeeNodeData = {
 export type EmployeeFlowNode = Node<EmployeeNodeData, "employee">;
 export type OrgChartDirection = "TB" | "LR";
 
-export const EMPLOYEE_NODE_SIZE = 216;
+export const EMPLOYEE_NODE_SIZE = 176;
 
 export function getEmployeeBranch(
 	employees: EmployeeOrgNode[],
@@ -104,8 +104,8 @@ export function buildOrgChart(
 	g.setDefaultEdgeLabel(() => ({}));
 	g.setGraph({
 		rankdir: direction,
-		nodesep: direction === "TB" ? 48 : 32,
-		ranksep: direction === "TB" ? 44 : 64,
+		nodesep: 24,
+		ranksep: 88,
 		marginx: 8,
 		marginy: 8,
 	});

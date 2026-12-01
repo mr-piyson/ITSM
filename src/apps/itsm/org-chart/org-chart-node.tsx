@@ -30,7 +30,7 @@ export function EmployeeNode({
 	return (
 		<div
 			className={cn(
-				"group relative flex size-[216px] flex-col items-center rounded-md border bg-card p-4 text-center shadow-sm transition-colors",
+				"group relative flex size-[176px] flex-col items-center rounded-md border bg-card p-3 text-center shadow-sm transition-colors",
 				selected
 					? "border-ring ring-1 ring-ring"
 					: "border-border hover:border-ring/60",
@@ -45,23 +45,23 @@ export function EmployeeNode({
 			<button
 				type="button"
 				onClick={() => actions?.selectEmployee(id)}
-				className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-3 text-center"
+				className="flex min-h-0 w-full flex-1 flex-col items-center justify-between gap-2 text-center"
 			>
 				<EmployeeAvatar
 					image={employee.picPath}
 					name={employee.name}
 					code={employee.emplCode}
-					className="size-20 shrink-0"
+					className="size-16 shrink-0"
 				/>
 				<span className="w-full min-w-0">
 					<span className="block truncate text-sm font-medium leading-tight">
 						{employee.name ?? employee.emplCode}
 					</span>
-					<span className="block truncate text-xs text-muted-foreground">
+					<span className="block truncate text-[11px] text-muted-foreground">
 						{employee.emplCode} · {employeeStaffLabel(employee.staffType)}
 					</span>
 					{employee.email && (
-						<span className="block truncate text-[11px] text-muted-foreground/80">
+						<span className="block truncate text-[10px] text-muted-foreground/80">
 							{employee.email}
 						</span>
 					)}
