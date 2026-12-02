@@ -12,7 +12,7 @@ import {
 } from "@xyflow/react";
 import { ChevronDown, LayoutPanelLeft, Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -57,10 +57,14 @@ function OrgChartInner({
 		[employees, collapsed, direction],
 	);
 
-	// Refit whenever the visible tree changes (collapse/expand).
+	// Collapsing/expanding must not move the viewport, so only refit when the
+	// layout direction flips (the initial fit comes from the `fitView` prop).
+	const lastDirection = useRef(direction);
 	useEffect(() => {
+		if (lastDirection.current === direction) return;
+		lastDirection.current = direction;
 		rf.fitView({ padding: 0.12, duration: 300 });
-	}, [nodes, rf]);
+	}, [direction, rf]);
 
 	const toggleCollapse = useCallback((code: string) => {
 		setCollapsed((prev) => {

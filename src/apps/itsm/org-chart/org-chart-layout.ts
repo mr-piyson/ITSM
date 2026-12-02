@@ -97,8 +97,24 @@ export function buildOrgChart(
 	};
 
 	for (const root of roots) walk(root);
-	// Any node not reached (pure cycle with no entry point) becomes a root too.
-	for (const e of employees) walk(e);
+
+	// Nodes still unvisited are either pure cycle members with no entry point
+	// (promote them to roots) or employees hidden behind a collapsed ancestor.
+	// Re-walking the latter would push the whole hidden subtree back onto the
+	// canvas at the root level, so skip them.
+	const hiddenByCollapse = (employee: EmployeeOrgNode) => {
+		const seen = new Set<string>();
+		let parent = employee.reportingTo?.trim();
+		while (parent && byCode.has(parent) && !seen.has(parent)) {
+			if (collapsed.has(parent)) return true;
+			seen.add(parent);
+			parent = byCode.get(parent)?.reportingTo?.trim();
+		}
+		return false;
+	};
+	for (const e of employees) {
+		if (!hiddenByCollapse(e)) walk(e);
+	}
 
 	const g = new dagre.graphlib.Graph();
 	g.setDefaultEdgeLabel(() => ({}));
