@@ -42,11 +42,15 @@ export function OrgChartPage() {
 			),
 		[employees],
 	);
-	const visibleEmployees = useMemo(
-		() =>
-			selectedTree ? getEmployeeBranch(employees, selectedTree) : employees,
-		[employees, selectedTree],
-	);
+	const visibleEmployees = useMemo(() => {
+		const base = selectedTree ? getEmployeeBranch(employees, selectedTree) : employees;
+		return base.filter(
+			(employee) =>
+				employee.emplCode === selectedTree ||
+				employee.reportingToStatus === "root" ||
+				employee.reportingToStatus === "active",
+		);
+	}, [employees, selectedTree]);
 
 	return (
 		<div className="flex h-full min-h-0 flex-col p-4 md:p-6">

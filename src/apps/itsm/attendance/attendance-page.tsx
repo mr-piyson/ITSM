@@ -1,19 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { CalendarDays, Clock, Loader2, UserCheck } from "lucide-react";
 import { parseAsInteger, useQueryState } from "nuqs";
 
-import { EmployeeRow as SharedEmployeeRow } from "@/components/employee-row";
-import {
-	Combobox,
-	ComboboxContent,
-	ComboboxEmpty,
-	ComboboxInput,
-	ComboboxItem,
-	ComboboxList,
-} from "@/components/ui/combobox";
+import { EmployeeCombobox } from "@/components/employee-combobox";
 import {
 	Select,
 	SelectContent,
@@ -21,10 +13,10 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import { trpc } from "@/trpc/react";
-import type { AttendanceEmployee, DailyAttendance } from "@/apps/itsm/attendance/router";
+import type { DailyAttendance } from "@/apps/itsm/attendance/router";
 import { ExportButtons } from "@/apps/itsm/reports/export-buttons";
 import { exportRowsToPdf } from "@/apps/itsm/reports/pdf-export";
+import { trpc } from "@/trpc/react";
 
 import { AttendanceTable } from "./attendance-table";
 
@@ -82,10 +74,6 @@ function pad2(n: number): string {
 
 export function AttendancePage() {
 	const now = new Date();
-	const [employeeSearch, setEmployeeSearch] = useState("");
-	const [searchTerm, setSearchTerm] = useState("");
-	const [selectedEmployee, setSelectedEmployee] =
-		useState<AttendanceEmployee | null>(null);
 	const [empCode, setEmpCode] = useQueryState(
 		"empCode",
 		parseAsInteger.withOptions({ history: "replace" }),
@@ -103,35 +91,13 @@ export function AttendancePage() {
 			.withOptions({ history: "replace" }),
 	);
 
-	useEffect(() => {
-		const timer = window.setTimeout(() => {
-			setSearchTerm(employeeSearch.trim());
-		}, 250);
-		return () => window.clearTimeout(timer);
-	}, [employeeSearch]);
-
-	const { data: employeeOptions, isFetching: employeeSearchPending } =
-		trpc.attendance.employeeSearch.useQuery(
-			{ query: searchTerm },
-			{
-				enabled: searchTerm.length >= 2,
-				staleTime: 30_000,
-				gcTime: 5 * 60_000,
-			},
-		);
+	const { data: employees = [] } = trpc.employees.pickList.useQuery();
 
 	const { data: employee, isPending: employeePending } =
 		trpc.attendance.employee.useQuery(
 			{ empCode: empCode ?? 0 },
 			{ enabled: empCode !== null },
 		);
-
-	useEffect(() => {
-		if (employee) {
-			setSelectedEmployee(employee);
-			setEmployeeSearch(`${employee.name} ${employee.empCode}`);
-		}
-	}, [employee]);
 
 	const { data: summary, isPending: summaryPending } =
 		trpc.attendance.summary.useQuery(
@@ -159,14 +125,6 @@ export function AttendancePage() {
 			minutes: summary.totalExtraMinutes - summary.totalLateMinutes,
 		};
 	}, [summary]);
-
-	const handleEmployeeChange = (employee: AttendanceEmployee | null) => {
-		setSelectedEmployee(employee);
-		setEmpCode(employee?.empCode ?? null);
-		if (employee) {
-			setEmployeeSearch(`${employee.name} ${employee.empCode}`);
-		}
-	};
 
 	const isLoading = employeePending || summaryPending;
 	const showResults = empCode !== null;
@@ -277,54 +235,13 @@ export function AttendancePage() {
 				</div>
 
 				<div className="flex flex-wrap items-end gap-3">
-					<Combobox
-						value={selectedEmployee}
-						onValueChange={handleEmployeeChange}
-						items={employeeOptions ?? []}
-						itemToStringLabel={(employee) =>
-							`${employee.name} ${employee.empCode}`
-						}
-						autoHighlight="always"
-					>
-						<ComboboxInput
-							value={employeeSearch}
-							placeholder="Search employee..."
-							className="w-72"
-							showClear
-							onChange={(event) => {
-								setEmployeeSearch(event.target.value);
-								if (
-									selectedEmployee &&
-									event.target.value !==
-										`${selectedEmployee.name} ${selectedEmployee.empCode}`
-								) {
-									handleEmployeeChange(null);
-								}
-							}}
-						/>
-						<ComboboxContent>
-							<ComboboxEmpty>
-								{employeeSearchPending ? "Searching..." : "No employee found."}
-							</ComboboxEmpty>
-							<ComboboxList>
-								{(employee: AttendanceEmployee) => (
-									<ComboboxItem
-										key={employee.id}
-										value={employee}
-										className="py-2"
-									>
-										<SharedEmployeeRow
-											employee={{
-												code: employee.empCode,
-												name: employee.name,
-												image: employee.image,
-											}}
-										/>
-									</ComboboxItem>
-								)}
-							</ComboboxList>
-						</ComboboxContent>
-					</Combobox>
+					<EmployeeCombobox
+						value={empCode !== null ? String(empCode) : null}
+						onSelect={(selected) => setEmpCode(selected ? Number(selected.emplCode) : null)}
+						employees={employees}
+						placeholder="Search employee..."
+						className="w-72"
+					/>
 
 					<div className="flex items-center gap-2">
 						<Select
