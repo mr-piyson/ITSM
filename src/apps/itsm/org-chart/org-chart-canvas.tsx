@@ -145,6 +145,10 @@ function OrgChartInner({
 					nodes={nodes}
 					edges={edges}
 					nodeTypes={nodeTypes}
+					defaultEdgeOptions={{
+						type: "smoothstep",
+						style: { strokeWidth: 2, stroke: "#64748b" },
+					}}
 					fitView
 					fitViewOptions={{ padding: 0.12 }}
 					minZoom={0.1}
