@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 
 import { ChevronsUpDown, Warehouse } from "lucide-react";
 
@@ -12,6 +12,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
 	Command,
+	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
@@ -43,7 +44,7 @@ function PickerAvatar({ employee }: { employee: EmployeeOption }) {
 	const [failed, setFailed] = useState(false);
 
 	return (
-		<Avatar className="size-6 shrink-0">
+		<Avatar className="size-10 shrink-0">
 			{src && !failed ? (
 				// biome-ignore lint/performance/noImgElement: Base UI AvatarImage preloads every src eagerly; native lazy loading is required here.
 				<img
@@ -57,7 +58,7 @@ function PickerAvatar({ employee }: { employee: EmployeeOption }) {
 					onError={() => setFailed(true)}
 				/>
 			) : (
-				<AvatarFallback className="text-[9px]">
+				<AvatarFallback className="text-[11px]">
 					{getEmployeeInitials(employee.name, employee.emplCode)}
 				</AvatarFallback>
 			)}
@@ -92,6 +93,7 @@ export function EmployeeCombobox({
 }: EmployeeComboboxProps) {
 	const [open, setOpen] = useState(false);
 	const [search, setSearch] = useState("");
+	const [activeValue, setActiveValue] = useState("");
 	const deferredSearch = useDeferredValue(search);
 
 	const selected = employees.find((employee) => employee.emplCode === value);
@@ -110,9 +112,23 @@ export function EmployeeCombobox({
 
 	const list = matches.slice(0, MAX_VISIBLE_RESULTS);
 
+	const firstValue = useMemo(() => {
+		if (allowNone && !deferredSearch.trim()) {
+			return "__none__";
+		}
+		return list[0]?.emplCode ?? (allowNone ? "__none__" : "");
+	}, [allowNone, deferredSearch, list]);
+
+	useEffect(() => {
+		if (open) {
+			setActiveValue(firstValue);
+		}
+	}, [open, firstValue]);
+
 	const selectEmployee = (employee: EmployeeOption | null) => {
 		onSelect(employee);
 		setOpen(false);
+		setSearch("");
 	};
 
 	return (
@@ -168,8 +184,8 @@ export function EmployeeCombobox({
 				)}
 				<ChevronsUpDown className="size-4 shrink-0 opacity-50" />
 			</PopoverTrigger>
-			<PopoverContent className={cn("w-96 p-0", contentClassName)}>
-				<Command shouldFilter={false}>
+			<PopoverContent align="start" className={cn("w-96 p-0", contentClassName)}>
+				<Command shouldFilter={false} value={activeValue} onValueChange={setActiveValue}>
 					<CommandInput
 						placeholder="Search name / ID…"
 						value={search}
@@ -179,14 +195,14 @@ export function EmployeeCombobox({
 						<CommandGroup className="border-b bg-popover">
 							<CommandItem
 								value="__none__"
-								className="py-1.5"
+								className="gap-3 py-2.5"
 								data-checked={!value}
 								onSelect={() => selectEmployee(null)}
 							>
-								<span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
-									<Warehouse className="size-3.5" />
+								<span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+									<Warehouse className="size-4" />
 								</span>
-								<span className="min-w-0 flex-1 truncate">{noneLabel}</span>
+								<span className="min-w-0 flex-1 truncate text-sm">{noneLabel}</span>
 								{noneHint && (
 									<span className="shrink-0 text-muted-foreground">
 										{noneHint}
@@ -195,29 +211,26 @@ export function EmployeeCombobox({
 							</CommandItem>
 						</CommandGroup>
 					)}
-					<CommandList className="max-h-96">
-						{list.length === 0 ? (
-							<p className="py-6 text-center text-sm text-muted-foreground">
-								No employee found
-							</p>
-						) : (
+					<CommandList className="max-h-60">
+						<CommandEmpty>No employee found</CommandEmpty>
+						{list.length > 0 && (
 							<CommandGroup>
 								{list.map((employee) => (
 									<CommandItem
 										key={employee.emplCode}
 										value={employee.emplCode}
-										className="py-1.5"
+										className="gap-3 py-2.5"
 										data-checked={value === employee.emplCode}
 										onSelect={() => selectEmployee(employee)}
 									>
 										<PickerAvatar employee={employee} />
 										<span
-											className="min-w-0 flex-1 truncate"
+											className="min-w-0 flex-1 truncate text-sm"
 											title={employee.name}
 										>
 											{employee.name}
 										</span>
-										<span className="shrink-0 font-mono text-muted-foreground">
+										<span className="shrink-0 font-mono text-xs text-muted-foreground">
 											{employee.emplCode}
 										</span>
 									</CommandItem>
