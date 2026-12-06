@@ -39,6 +39,7 @@ export function EmployeeNode({
 			<Handle
 				type="target"
 				position={targetPosition}
+				isConnectable={false}
 				className="!size-2 !border-border !bg-background"
 			/>
 
@@ -86,6 +87,7 @@ export function EmployeeNode({
 			<Handle
 				type="source"
 				position={sourcePosition}
+				isConnectable={false}
 				className="!size-2 !border-border !bg-background"
 			/>
 		</div>
