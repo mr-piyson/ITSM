@@ -1,12 +1,14 @@
 "use client";
 
 import { AlertCircle, FilterX, Loader2, Search, X } from "lucide-react";
-import { useQueryState } from "nuqs";
+import { parseAsBoolean, useQueryState } from "nuqs";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { trpc } from "@/trpc/react";
 import {
 	filterModelParser,
@@ -34,6 +36,10 @@ export function EmployeesPage() {
 	const [filterModel, setFilterModel] = useQueryState(
 		"filters",
 		filterModelParser,
+	);
+	const [activeOnly, setActiveOnly] = useQueryState(
+		"activeOnly",
+		parseAsBoolean.withDefault(true),
 	);
 
 	// Local input state keeps typing instant; the URL/filtering updates debounced.
@@ -70,7 +76,9 @@ export function EmployeesPage() {
 
 	const filtered = useMemo(() => {
 		const q = query.trim().toLowerCase();
-		let list = employees;
+		let list = activeOnly
+			? employees.filter((e) => !e.leftDate)
+			: employees;
 		if (q) {
 			list = list.filter(
 				(e) =>
@@ -80,10 +88,11 @@ export function EmployeesPage() {
 			);
 		}
 		return list.filter((e) => employeeMatchesFilters(e, filterModel));
-	}, [employees, query, filterModel]);
+	}, [employees, query, filterModel, activeOnly]);
 
 	const activeFilterCount = filterModel ? Object.keys(filterModel).length : 0;
 	const hasActiveFilters = query.trim() !== "" || activeFilterCount > 0;
+	const isFiltered = hasActiveFilters || activeOnly;
 
 	const handleView = useCallback(
 		(emplCode: string) => {
@@ -110,7 +119,7 @@ export function EmployeesPage() {
 							<p className="text-xs text-muted-foreground" aria-live="polite">
 								{isPending
 									? "Loading…"
-									: hasActiveFilters
+									: isFiltered
 										? `${filtered.length} of ${employees.length} employees`
 										: `${employees.length} employees`}
 							</p>
@@ -156,6 +165,16 @@ export function EmployeesPage() {
 								</button>
 							)}
 						</div>
+
+						<Label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+							<Switch
+								checked={activeOnly}
+								onCheckedChange={(checked) =>
+									setActiveOnly(checked === true)
+								}
+							/>
+							Active only
+						</Label>
 
 						{hasActiveFilters && (
 							<Button variant="outline" size="sm" onClick={clearAll}>
