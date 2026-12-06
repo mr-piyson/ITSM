@@ -30,11 +30,15 @@ export const SignInSchema = z.object({
 
 export function SignInForm({ next }: { next?: string }) {
 	const router = useRouter();
+	const utils = trpc.useUtils();
 	const destination = resolveLoginDestination(next);
 	const [loading, setLoading] = useState(false);
 
 	const signInMutation = trpc.auth.signIn.useMutation({
-		onSuccess: () => {
+		onSuccess: (user) => {
+			// Prime the session cache. Otherwise the destination page's AppShell
+			// still sees the pre-login `null` and bounces back through /auth.
+			utils.auth.me.setData(undefined, user);
 			toast.success("Signed in successfully!");
 			router.replace(destination as Route);
 		},

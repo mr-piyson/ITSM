@@ -1,6 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import type { Route } from "next";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 import {
@@ -22,13 +23,15 @@ interface AppShellProps {
 
 export default function AppShell(props: AppShellProps) {
 	const router = useRouter();
+	const pathname = usePathname();
 	const { data: user, isPending } = trpc.auth.me.useQuery();
 
 	useEffect(() => {
-		if (!isPending && !user) {
-			router.replace("/auth");
-		}
-	}, [isPending, user, router]);
+		if (isPending || user) return;
+		// Preserve the current page so sign-in can return to it.
+		const next = `${pathname}${window.location.search}`;
+		router.replace(`/auth?next=${encodeURIComponent(next)}` as Route);
+	}, [isPending, user, pathname, router]);
 
 	if (isPending) {
 		return null;

@@ -14,7 +14,7 @@ export function resolveLoginDestination(
 	value: string | null | undefined,
 	fallback: string = DEFAULT_LOGIN_DESTINATION,
 ): string {
-	if (!value?.startsWith("/")) return fallback;
+	if (typeof value !== "string" || !value.startsWith("/")) return fallback;
 	// `//host` and `/\host` are protocol-relative URLs, not paths.
 	if (value.startsWith("//") || value.includes("\\")) return fallback;
 	// Control characters have no business in a redirect target.
