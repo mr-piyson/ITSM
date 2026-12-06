@@ -43,28 +43,41 @@ export function OrgChartPage() {
 		[employees],
 	);
 	const visibleEmployees = useMemo(() => {
-		const base = selectedTree ? getEmployeeBranch(employees, selectedTree) : employees;
-		return base.filter(
-			(employee) =>
-				employee.emplCode === selectedTree ||
-				employee.reportingToStatus === "root" ||
-				employee.reportingToStatus === "active",
-		);
+		if (selectedTree) return getEmployeeBranch(employees, selectedTree);
+
+		const byCode = new Map(employees.map((e) => [e.emplCode, e]));
+		const childrenOf = new Map<string, string[]>();
+		for (const e of employees) {
+			const manager = e.reportingTo?.trim();
+			if (!manager || !byCode.has(manager)) continue;
+			const list = childrenOf.get(manager);
+			if (list) list.push(e.emplCode);
+			else childrenOf.set(manager, [e.emplCode]);
+		}
+
+		const blocked = new Set<string>();
+		const queue: string[] = [];
+		for (const e of employees) {
+			if (e.reportingToStatus !== "root" && e.reportingToStatus !== "active") {
+				blocked.add(e.emplCode);
+				queue.push(e.emplCode);
+			}
+		}
+		while (queue.length > 0) {
+			const code = queue.shift();
+			if (!code) continue;
+			for (const child of childrenOf.get(code) ?? []) {
+				if (blocked.has(child)) continue;
+				blocked.add(child);
+				queue.push(child);
+			}
+		}
+
+		return employees.filter((e) => !blocked.has(e.emplCode));
 	}, [employees, selectedTree]);
 
 	return (
-		<div className="flex h-full min-h-0 flex-col p-4 md:p-6">
-			<div className="mb-4">
-				<h1 className="text-xl font-semibold tracking-tight">Org Chart</h1>
-				<p className="text-xs text-muted-foreground" aria-live="polite">
-					{isPending
-						? "Loading…"
-						: isError
-							? "Couldn’t load the reporting hierarchy."
-							: `${employees.length} people`}
-				</p>
-			</div>
-
+		<div className="flex h-full min-h-0 flex-col p-2 md:p-4">
 			<div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border md:flex-row">
 				<aside
 					aria-label="Org chart filters"

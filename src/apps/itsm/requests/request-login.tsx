@@ -9,10 +9,9 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/card";
-import type { LoginDestination } from "@/lib/auth-destinations";
 
 /** Microsoft-only sign-in used by the public request pages. */
-export function RequestLogin({ next }: { next: LoginDestination }) {
+export function RequestLogin({ next }: { next: string }) {
 	const microsoftHref = `/api/auth/microsoft?next=${encodeURIComponent(next)}` as Route;
 
 	return (

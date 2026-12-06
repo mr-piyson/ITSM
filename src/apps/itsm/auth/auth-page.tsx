@@ -1,24 +1,26 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import type { Route } from "next";
 import { useEffect } from "react";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MarketingNavbar } from "@/apps/itsm/shell/marketing-navbar";
-import { DEFAULT_LOGIN_DESTINATION } from "@/lib/auth-destinations";
+import { resolveLoginDestination } from "@/lib/auth-destinations";
 import { trpc } from "@/trpc/react";
 
 import { SignInForm } from "./sign-in-form";
 
-export function AuthPage() {
+export function AuthPage({ next }: { next?: string }) {
 	const router = useRouter();
+	const destination = resolveLoginDestination(next);
 	const { data: user, isLoading } = trpc.auth.me.useQuery();
 
 	useEffect(() => {
 		if (user) {
-			router.replace(DEFAULT_LOGIN_DESTINATION);
+			router.replace(destination as Route);
 		}
-	}, [user, router]);
+	}, [user, destination, router]);
 
 	if (isLoading || user) {
 		return null;
@@ -36,7 +38,7 @@ export function AuthPage() {
 						<TabsTrigger value="Sign-In">Sign In</TabsTrigger>
 					</TabsList>
 					<TabsContent value="Sign-In">
-						<SignInForm />
+						<SignInForm next={next} />
 					</TabsContent>
 				</Tabs>
 			</div>

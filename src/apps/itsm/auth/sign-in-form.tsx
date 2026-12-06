@@ -2,6 +2,7 @@
 
 import { useForm } from "@tanstack/react-form";
 import { Loader2 } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -19,7 +20,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { DEFAULT_LOGIN_DESTINATION } from "@/lib/auth-destinations";
+import { resolveLoginDestination } from "@/lib/auth-destinations";
 import { trpc } from "@/trpc/react";
 
 export const SignInSchema = z.object({
@@ -27,14 +28,15 @@ export const SignInSchema = z.object({
 	password: z.string().min(6, "Password must be at least 6 characters"),
 });
 
-export function SignInForm() {
+export function SignInForm({ next }: { next?: string }) {
 	const router = useRouter();
+	const destination = resolveLoginDestination(next);
 	const [loading, setLoading] = useState(false);
 
 	const signInMutation = trpc.auth.signIn.useMutation({
 		onSuccess: () => {
 			toast.success("Signed in successfully!");
-			router.push(DEFAULT_LOGIN_DESTINATION);
+			router.replace(destination as Route);
 		},
 		onError: (error) => {
 			toast.error(error.message);
@@ -163,7 +165,12 @@ export function SignInForm() {
 					</div>
 
 					{/* Microsoft Login Button */}
-					<Link href="/api/auth/microsoft" className="w-full">
+					<Link
+						href={
+							`/api/auth/microsoft?next=${encodeURIComponent(destination)}` as Route
+						}
+						className="w-full"
+					>
 						<Button variant="outline" className="w-full font-bold">
 							<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 23 23">
 								<path fill="#f35325" d="M1 1h10v10H1z" />
