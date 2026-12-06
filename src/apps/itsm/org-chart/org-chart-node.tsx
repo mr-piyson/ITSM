@@ -1,10 +1,15 @@
 "use client";
 
 import { ChevronDown, ChevronUp, TriangleAlert } from "lucide-react";
-import { createContext, useContext } from "react";
+import { createContext, useContext, useState } from "react";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 
 import { EmployeeAvatar } from "@/components/employee-avatar";
+import {
+	HoverCard,
+	HoverCardContent,
+	HoverCardTrigger,
+} from "@/components/ui/hover-card";
 import { employeeStaffLabel } from "@/lib/employees-constants";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +29,15 @@ const reportingStatusLabel = {
 	"off-payroll": "Manager off payroll",
 	"non-staff": "Manager is not staff",
 	missing: "Manager not found",
+} as const;
+
+const reportingStatusDetail = {
+	root: "This employee is at the top of the reporting tree.",
+	active: "The assigned manager is active.",
+	left: "The assigned manager has left the company.",
+	"off-payroll": "The assigned manager is off payroll.",
+	"non-staff": "The assigned manager is not marked as staff.",
+	missing: "The assigned manager could not be found in the employee list.",
 } as const;
 
 export function EmployeeNode({
@@ -56,13 +70,44 @@ export function EmployeeNode({
 			/>
 
 			{needsAttention && (
-				<span
-					className="absolute left-2 top-2 z-10 inline-flex size-6 items-center justify-center rounded-full bg-amber-100 text-amber-600 ring-1 ring-amber-200"
-					title={reportingStatusLabel[employee.reportingToStatus]}
-					aria-label={reportingStatusLabel[employee.reportingToStatus]}
-				>
-					<TriangleAlert className="size-3.5" aria-hidden="true" />
-				</span>
+				<HoverCard>
+					<HoverCardTrigger
+						render={
+							<button
+								type="button"
+								aria-label={reportingStatusLabel[employee.reportingToStatus]}
+								className="absolute left-2 top-2 z-10 inline-flex size-6 items-center justify-center rounded-full bg-amber-100 text-amber-600 ring-1 ring-amber-200 hover:bg-amber-200"
+								onClick={(e) => e.stopPropagation()}
+							/>
+						}
+					>
+						<TriangleAlert className="size-3.5" aria-hidden="true" />
+					</HoverCardTrigger>
+					<HoverCardContent side="top" align="start" sideOffset={8} className="w-72">
+						<div className="flex flex-col gap-2">
+							<div className="flex items-center gap-2 text-sm font-medium text-amber-700">
+								<TriangleAlert className="size-4" aria-hidden="true" />
+								Needs attention
+							</div>
+							<p className="text-xs text-muted-foreground">
+								{reportingStatusLabel[employee.reportingToStatus]}
+							</p>
+							<p className="text-xs text-foreground">
+								{reportingStatusDetail[employee.reportingToStatus]}
+							</p>
+							<div className="rounded-sm bg-muted/50 px-2 py-1.5 text-xs">
+								<p className="text-muted-foreground">
+									<span className="font-medium text-foreground">Employee:</span>{" "}
+									{employee.name ?? employee.emplCode} ({employee.emplCode})
+								</p>
+								<p className="text-muted-foreground">
+									<span className="font-medium text-foreground">Reports to:</span>{" "}
+									{employee.reportingTo?.trim() || "Not set"}
+								</p>
+							</div>
+						</div>
+					</HoverCardContent>
+				</HoverCard>
 			)}
 
 			<button
