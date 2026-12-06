@@ -42,3 +42,11 @@ stays in `next.config.ts`.
 - Shared UI/routes stay at the root; anything used by one app gets its prefix.
 - Verify with `npx tsc --noEmit` before committing.
 
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
