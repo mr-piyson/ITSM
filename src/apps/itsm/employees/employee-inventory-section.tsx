@@ -1,16 +1,7 @@
 "use client";
 
 import { HandHelping, Laptop, Loader2 } from "lucide-react";
-import { toast } from "sonner";
 
-import { EmployeeCombobox } from "@/components/employee-combobox";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
 import {
 	Table,
 	TableBody,
@@ -19,11 +10,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table";
-import {
-	ASSET_STATUSES,
-	assetImageUrl,
-	assetTypeBadge,
-} from "@/lib/assets-constants";
+import { assetImageUrl, assetTypeBadge } from "@/lib/assets-constants";
 import { itemImageUrl } from "@/lib/stock-constants";
 import { cn } from "@/lib/utils";
 import { trpc } from "@/trpc/react";
@@ -31,8 +18,6 @@ import { trpc } from "@/trpc/react";
 type EmployeeInventorySectionProps = {
 	code: string;
 };
-
-const STATUS_NONE = "__none__";
 
 function SectionCard({
 	title,
@@ -79,32 +64,10 @@ function SectionCard({
 export function EmployeeInventorySection({
 	code,
 }: EmployeeInventorySectionProps) {
-	const utils = trpc.useUtils();
 	const { data: assets = [], isPending: assetsPending } =
 		trpc.assets.byOwner.useQuery({ code }, { enabled: !!code });
 	const { data: provides = [], isPending: providesPending } =
 		trpc.provide.byEmployee.useQuery({ code }, { enabled: !!code });
-	const { data: employees = [] } = trpc.employees.pickList.useQuery();
-
-	const updateAsset = trpc.assets.update.useMutation({
-		onSuccess: async () => {
-			toast.success("Asset updated");
-			await Promise.all([
-				utils.assets.byOwner.invalidate({ code }),
-				utils.assets.list.invalidate(),
-				utils.booking.availableAssets.invalidate(),
-			]);
-		},
-		onError: (error) => toast.error(error.message),
-	});
-
-	const changeStatus = (id: number, deviceStatus: string) => {
-		updateAsset.mutate({ id, data: { deviceStatus: deviceStatus || null } });
-	};
-
-	const changeOwner = (id: number, emplCode: string | null) => {
-		updateAsset.mutate({ id, data: { emplCode } });
-	};
 
 	const providedLines = provides.flatMap((provide) =>
 		provide.items.map((item) => ({ provide, item })),
@@ -119,100 +82,64 @@ export function EmployeeInventorySection({
 				pending={assetsPending}
 				empty="No assets assigned to this employee."
 			>
-				<div className="max-h-[26rem] overflow-auto">
-					<Table>
-						<TableHeader className="sticky top-0 z-10 bg-popover">
-							<TableRow>
-								<TableHead>Asset</TableHead>
-								<TableHead>Type</TableHead>
-								<TableHead>Location</TableHead>
-								<TableHead className="w-40">Status</TableHead>
-								<TableHead className="w-72">Owner</TableHead>
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{assets.map((asset) => {
-								const image = assetImageUrl(asset.image);
-								return (
-									<TableRow key={asset.id}>
-										<TableCell>
-											<div className="flex items-center gap-2">
-												{image ? (
-													<img
-														src={image}
-														alt={asset.code}
-														className="h-8 w-11 shrink-0 object-cover"
-													/>
-												) : null}
-												<div className="min-w-0">
-													<span className="block font-mono text-xs font-medium">
-														{asset.code}
-													</span>
-													<span className="block max-w-56 truncate text-xs text-muted-foreground">
-														{asset.deviceName || asset.model || "-"}
-													</span>
-												</div>
-											</div>
-										</TableCell>
-										<TableCell>
-											{asset.type ? (
-												<span
-													className={cn(
-														"inline-flex rounded-none px-2 py-0.5 text-xs font-medium",
-														assetTypeBadge(asset.type),
-													)}
-												>
-													{asset.type}
-												</span>
-											) : (
-												"-"
-											)}
-										</TableCell>
-										<TableCell className="text-xs">
-											{asset.location || "-"}
-										</TableCell>
-										<TableCell>
-											<Select
-												value={asset.deviceStatus ?? STATUS_NONE}
-												onValueChange={(value) =>
-													changeStatus(
-														asset.id,
-														value === STATUS_NONE ? "" : (value ?? ""),
-													)
-												}
-												disabled={updateAsset.isPending}
+				<div className="grid gap-3 p-3 sm:grid-cols-2 xl:grid-cols-3">
+					{assets.map((asset) => {
+						const image = assetImageUrl(asset.image);
+						return (
+							<div
+								key={asset.id}
+								className="overflow-hidden border bg-background"
+							>
+								{image ? (
+									<img
+										src={image}
+										alt={asset.code}
+										className="h-32 w-full border-b bg-muted object-contain"
+									/>
+								) : (
+									<div className="flex h-32 w-full items-center justify-center border-b bg-muted text-xs text-muted-foreground">
+										No image
+									</div>
+								)}
+								<div className="space-y-2 p-3">
+									<div className="flex items-start justify-between gap-2">
+										<div className="min-w-0">
+											<p className="truncate font-mono text-xs font-medium">
+												{asset.code}
+											</p>
+											<p className="truncate text-sm font-medium">
+												{asset.deviceName || asset.model || "-"}
+											</p>
+										</div>
+										{asset.type ? (
+											<span
+												className={cn(
+													"inline-flex shrink-0 px-2 py-0.5 text-xs font-medium",
+													assetTypeBadge(asset.type),
+												)}
 											>
-												<SelectTrigger className="h-8 w-full">
-													<SelectValue placeholder="Set status" />
-												</SelectTrigger>
-												<SelectContent>
-													<SelectItem value={STATUS_NONE}>—</SelectItem>
-													{ASSET_STATUSES.map((status) => (
-														<SelectItem key={status} value={status}>
-															{status}
-														</SelectItem>
-													))}
-												</SelectContent>
-											</Select>
-										</TableCell>
-										<TableCell>
-											<EmployeeCombobox
-												value={asset.emplCode || null}
-												onSelect={(employee) =>
-													changeOwner(asset.id, employee?.emplCode ?? null)
-												}
-												employees={employees}
-												allowNone
-												noneLabel="In IT (no owner)"
-												noneHint="IT pool"
-												className="h-8"
-											/>
-										</TableCell>
-									</TableRow>
-								);
-							})}
-						</TableBody>
-					</Table>
+												{asset.type}
+											</span>
+										) : null}
+									</div>
+									<dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+										<div>
+											<dt className="text-muted-foreground">Status</dt>
+											<dd className="font-medium">
+												{asset.deviceStatus || "-"}
+											</dd>
+										</div>
+										<div>
+											<dt className="text-muted-foreground">Location</dt>
+											<dd className="truncate font-medium">
+												{asset.location || "-"}
+											</dd>
+										</div>
+									</dl>
+								</div>
+							</div>
+						);
+					})}
 				</div>
 			</SectionCard>
 

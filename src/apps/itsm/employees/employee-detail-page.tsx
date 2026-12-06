@@ -280,25 +280,28 @@ export function EmployeeDetailPage({ code }: EmployeeDetailPageProps) {
 		<div className="flex h-full min-h-0 flex-col p-4 md:p-6">
 			<div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-6">
 				{/* Page header */}
-				<div className="flex items-center justify-between gap-3">
+				<div className="flex items-center justify-between gap-3 bg-primary px-4 py-3 text-primary-foreground">
 					<div className="flex items-center gap-3">
 						<Button
 							variant="ghost"
 							size="icon-sm"
 							onClick={() => router.back()}
 							aria-label="Go back"
+							className="text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
 						>
 							<ArrowLeft />
 						</Button>
 						<div>
 							<h1 className="text-xl font-semibold tracking-tight">
-								Employee Details
+								{employee?.name ?? "Employee Details"}
 							</h1>
-							<p className="font-mono text-xs text-muted-foreground">{code}</p>
+							<p className="font-mono text-xs text-primary-foreground/80">
+								{code}
+							</p>
 						</div>
 					</div>
 					{isAdmin && (
-						<Button size="sm" onClick={() => setIsEditOpen(true)}>
+						<Button size="sm" variant="secondary" onClick={() => setIsEditOpen(true)}>
 							<Pencil data-icon="inline-start" />
 							Edit
 						</Button>
@@ -319,12 +322,12 @@ export function EmployeeDetailPage({ code }: EmployeeDetailPageProps) {
 				) : (
 					<div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
 						{/* ------------------------- Profile sidebar ------------------------- */}
-						<aside className="border border-t-2 border-t-primary bg-card lg:sticky lg:top-6">
+						<aside className="overflow-hidden border bg-card lg:sticky lg:top-6">
 							{imageUrl ? (
 								<img
 									src={imageUrl}
 									alt={employee.name ?? "Employee photo"}
-									className="aspect-square w-full border-b object-cover object-top"
+									className="aspect-square w-full border-b bg-muted object-contain"
 								/>
 							) : (
 								<div
@@ -336,22 +339,14 @@ export function EmployeeDetailPage({ code }: EmployeeDetailPageProps) {
 							)}
 
 							<div className="space-y-5 p-4">
-								<div className="space-y-2">
-									<h2 className="text-lg font-semibold leading-tight">
-										{employee.name ?? "Unknown"}
-									</h2>
-									<p className="font-mono text-xs text-muted-foreground">
-										{employee.emplCode}
-									</p>
-									<div className="flex flex-wrap gap-1.5">
-										<Pill tone="info">
-											<BadgeCheck className="size-3.5" />
-											{employeeStaffLabel(employee.staffType)}
-										</Pill>
-										<Pill tone={isLeft ? "danger" : "success"}>
-											{isLeft ? "Left" : "Active"}
-										</Pill>
-									</div>
+								<div className="flex flex-wrap gap-1.5">
+									<Pill tone="info">
+										<BadgeCheck className="size-3.5" />
+										{employeeStaffLabel(employee.staffType)}
+									</Pill>
+									<Pill tone={isLeft ? "danger" : "success"}>
+										{isLeft ? "Left" : "Active"}
+									</Pill>
 								</div>
 
 								<FieldGroup title="Details">
@@ -483,25 +478,12 @@ export function EmployeeDetailPage({ code }: EmployeeDetailPageProps) {
 
 											<FieldGroup title="Device">
 												<Field label="Model" value={acUserData.user.model} />
-												<Field
-													label="Device IP"
-													value={acUserData.user.deviceIp}
-													mono
-												/>
 												<Field label="Verify Mode">
 													<VerifyModeBadge mode={acUserData.user.verifyMode} />
 												</Field>
 											</FieldGroup>
 
 											<FieldGroup title="Validity">
-												<Field
-													label="Begin Time"
-													value={formatAcDateTime(acUserData.user.beginTime)}
-												/>
-												<Field
-													label="End Time"
-													value={formatAcDateTime(acUserData.user.endTime)}
-												/>
 												<Field
 													label="Synced At"
 													value={formatAcDateTime(acUserData.user.syncDatetime)}
