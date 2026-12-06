@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp, TriangleAlert } from "lucide-react";
 import { createContext, useContext } from "react";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 
@@ -17,6 +17,15 @@ type OrgChartActions = {
 
 export const OrgChartContext = createContext<OrgChartActions | null>(null);
 
+const reportingStatusLabel = {
+	root: "Top of tree",
+	active: "Manager active",
+	left: "Manager has left",
+	"off-payroll": "Manager off payroll",
+	"non-staff": "Manager is not staff",
+	missing: "Manager not found",
+} as const;
+
 export function EmployeeNode({
 	id,
 	data,
@@ -26,6 +35,9 @@ export function EmployeeNode({
 	const { employee, hasChildren, collapsed, direction } = data;
 	const targetPosition = direction === "TB" ? Position.Top : Position.Left;
 	const sourcePosition = direction === "TB" ? Position.Bottom : Position.Right;
+	const needsAttention =
+		employee.reportingToStatus !== "root" &&
+		employee.reportingToStatus !== "active";
 
 	return (
 		<div
@@ -42,6 +54,16 @@ export function EmployeeNode({
 				isConnectable={false}
 				className="!size-2 !border-border !bg-background"
 			/>
+
+			{needsAttention && (
+				<span
+					className="absolute left-2 top-2 z-10 inline-flex size-6 items-center justify-center rounded-full bg-amber-100 text-amber-600 ring-1 ring-amber-200"
+					title={reportingStatusLabel[employee.reportingToStatus]}
+					aria-label={reportingStatusLabel[employee.reportingToStatus]}
+				>
+					<TriangleAlert className="size-3.5" aria-hidden="true" />
+				</span>
+			)}
 
 			<button
 				type="button"
