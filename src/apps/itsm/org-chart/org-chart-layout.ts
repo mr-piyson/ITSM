@@ -14,6 +14,23 @@ export type EmployeeFlowNode = Node<EmployeeNodeData, "employee">;
 export type OrgChartDirection = "TB" | "LR";
 
 export const EMPLOYEE_NODE_SIZE = 176;
+const LEAF_WRAP_COUNT = 5;
+const LEAF_GAP = 20;
+
+function leafGridSize(count: number) {
+	const cols = Math.min(count, LEAF_WRAP_COUNT);
+	const rows = Math.ceil(count / cols);
+	return {
+		cols,
+		rows,
+		width: cols * EMPLOYEE_NODE_SIZE + (cols - 1) * LEAF_GAP,
+		height: rows * EMPLOYEE_NODE_SIZE + (rows - 1) * LEAF_GAP,
+	};
+}
+
+function leafGroupVirtualId(parentCode: string) {
+	return `__leafgroup__:${parentCode}`;
+}
 
 function buildGraph(employees: EmployeeOrgNode[]) {
 	const byCode = new Map<string, EmployeeOrgNode>();
@@ -116,21 +133,61 @@ export function buildOrgChart(
 	const { byCode, childrenOf, roots } = buildGraph(employees);
 
 	const visible: EmployeeOrgNode[] = [];
-	const edges: Edge[] = [];
+	const edges: Edge[] = []; // rendered edges
+	const layoutEdges: { source: string; target: string }[] = []; // dagre edges
 	const visited = new Set<string>();
+	// Parent code -> leaf children rendered as a wrapped grid (all siblings leaf-only).
+	const leafGroups = new Map<string, EmployeeOrgNode[]>();
+
+	const isLeafNode = (code: string) => (childrenOf.get(code)?.length ?? 0) === 0;
 
 	const walk = (node: EmployeeOrgNode) => {
 		if (visited.has(node.emplCode)) return;
 		visited.add(node.emplCode);
 		visible.push(node);
 		if (collapsed.has(node.emplCode)) return;
-		for (const child of childrenOf.get(node.emplCode) ?? []) {
-			edges.push({
+
+		const kids = childrenOf.get(node.emplCode) ?? [];
+		const allLeaves = kids.length > 0 && kids.every((child) => isLeafNode(child.emplCode));
+
+		if (allLeaves) {
+			// Render as a wrapped grid (5 across) instead of a long horizontal row.
+			const leafs: EmployeeOrgNode[] = [];
+			for (const child of kids) {
+				if (visited.has(child.emplCode)) continue;
+				visited.add(child.emplCode);
+				visible.push(child);
+				leafs.push(child);
+			}
+			if (leafs.length > 0) {
+				leafGroups.set(node.emplCode, leafs);
+				// One layout edge to the virtual group node so Dagre places the whole block.
+				layoutEdges.push({
+					source: node.emplCode,
+					target: leafGroupVirtualId(node.emplCode),
+				});
+				// Real edges to each leaf so connectors render to the actual cards.
+				for (const leaf of leafs) {
+					edges.push({
+						id: `${node.emplCode}->${leaf.emplCode}`,
+						source: node.emplCode,
+						target: leaf.emplCode,
+						type: "smoothstep",
+					});
+				}
+			}
+			return;
+		}
+
+		for (const child of kids) {
+			const edge = {
 				id: `${node.emplCode}->${child.emplCode}`,
 				source: node.emplCode,
 				target: child.emplCode,
-				type: "smoothstep",
-			});
+				type: "smoothstep" as const,
+			};
+			edges.push(edge);
+			layoutEdges.push({ source: edge.source, target: edge.target });
 			walk(child);
 		}
 	};
@@ -164,24 +221,64 @@ export function buildOrgChart(
 		marginx: 8,
 		marginy: 8,
 	});
-	for (const n of visible)
+
+	const leafMemberCodes = new Set<string>();
+	for (const leafs of leafGroups.values())
+		for (const leaf of leafs) leafMemberCodes.add(leaf.emplCode);
+
+	// Real employee nodes (leaf-group members are positioned manually).
+	for (const n of visible) {
+		if (leafMemberCodes.has(n.emplCode)) continue;
 		g.setNode(n.emplCode, {
 			width: EMPLOYEE_NODE_SIZE,
 			height: EMPLOYEE_NODE_SIZE,
 		});
-	for (const e of edges) g.setEdge(e.source, e.target);
+	}
+
+	// Virtual nodes representing a wrapped leaf group, so Dagre reserves space.
+	for (const [parentCode, leafs] of leafGroups) {
+		const { width, height } = leafGridSize(leafs.length);
+		g.setNode(leafGroupVirtualId(parentCode), { width, height });
+	}
+
+	for (const e of layoutEdges) g.setEdge(e.source, e.target);
 	dagre.layout(g);
 
 	const nodes: EmployeeFlowNode[] = visible.map((n) => {
-		const { x, y } = g.node(n.emplCode);
 		const hasChildren = (childrenOf.get(n.emplCode)?.length ?? 0) > 0;
+
+		// Leaf-group members: place in a 5-column grid anchored to the virtual node.
+		const parentCode = n.reportingTo?.trim();
+		const group = parentCode ? leafGroups.get(parentCode) : undefined;
+		let position: { x: number; y: number } | undefined;
+		if (group) {
+			const idx = group.findIndex((c) => c.emplCode === n.emplCode);
+			if (idx >= 0) {
+				const v = g.node(leafGroupVirtualId(parentCode!));
+				const { width, height, cols } = leafGridSize(group.length);
+				const originX = v.x - width / 2;
+				const originY = v.y - height / 2;
+				const col = idx % cols;
+				const row = Math.floor(idx / cols);
+				position = {
+					x: originX + col * (EMPLOYEE_NODE_SIZE + LEAF_GAP),
+					y: originY + row * (EMPLOYEE_NODE_SIZE + LEAF_GAP),
+				};
+			}
+		}
+
+		if (!position) {
+			const { x, y } = g.node(n.emplCode);
+			position = {
+				x: x - EMPLOYEE_NODE_SIZE / 2,
+				y: y - EMPLOYEE_NODE_SIZE / 2,
+			};
+		}
+
 		return {
 			id: n.emplCode,
 			type: "employee",
-			position: {
-				x: x - EMPLOYEE_NODE_SIZE / 2,
-				y: y - EMPLOYEE_NODE_SIZE / 2,
-			},
+			position,
 			data: {
 				employee: n,
 				hasChildren,
