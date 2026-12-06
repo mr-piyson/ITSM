@@ -56,6 +56,8 @@ function OrgChartInner({
 		[employees, collapsed],
 	);
 
+	const [pendingCenter, setPendingCenter] = useState<string | null>(null);
+
 	const toggleCollapse = useCallback((code: string) => {
 		setCollapsed((prev) => {
 			const next = new Set(prev);
@@ -64,6 +66,8 @@ function OrgChartInner({
 			return next;
 		});
 		setActiveLevel(null);
+		// Re-center on the toggled node after the layout updates so it stays in view.
+		setPendingCenter(code);
 	}, []);
 
 	const selectEmployee = useCallback(
@@ -102,6 +106,20 @@ function OrgChartInner({
 		);
 		setPendingFocus(null);
 	}, [pendingFocus, nodes, rf]);
+
+	// After collapse/expand, keep the toggled node centered (layout may move it).
+	useEffect(() => {
+		if (!pendingCenter) return;
+		const node = nodes.find((n) => n.id === pendingCenter);
+		if (!node) return;
+		const { zoom: currentZoom } = rf.getViewport();
+		rf.setCenter(
+			node.position.x + EMPLOYEE_NODE_SIZE / 2,
+			node.position.y + EMPLOYEE_NODE_SIZE / 2,
+			{ zoom: currentZoom, duration: 250 },
+		);
+		setPendingCenter(null);
+	}, [pendingCenter, nodes, rf]);
 
 	const fitPending = useRef(false);
 	const applyLevel = useCallback(

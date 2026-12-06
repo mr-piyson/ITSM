@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { createContext, useContext } from "react";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 
@@ -74,12 +74,12 @@ export function EmployeeNode({
 					type="button"
 					aria-label={collapsed ? "Expand reports" : "Collapse reports"}
 					onClick={() => actions?.toggleCollapse(id)}
-					className="absolute right-2 top-2 z-10 flex size-6 items-center justify-center rounded-full border border-border bg-background text-muted-foreground shadow-sm hover:text-foreground"
+					className="absolute -bottom-3 left-1/2 z-10 flex size-6 -translate-x-1/2 items-center justify-center rounded-full border border-border bg-background text-muted-foreground shadow-sm hover:text-foreground"
 				>
 					{collapsed ? (
-						<ChevronRight className="size-3.5" />
-					) : (
 						<ChevronDown className="size-3.5" />
+					) : (
+						<ChevronUp className="size-3.5" />
 					)}
 				</button>
 			)}
