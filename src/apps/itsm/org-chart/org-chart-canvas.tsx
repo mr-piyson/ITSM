@@ -10,8 +10,6 @@ import {
 	useViewport,
 } from "@xyflow/react";
 import {
-	ChevronDown,
-	LayoutPanelLeft,
 	Maximize,
 	Minus,
 	Plus,
@@ -21,15 +19,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { EmployeeCombobox } from "@/components/employee-combobox";
 import { Button } from "@/components/ui/button";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuGroup,
-	DropdownMenuLabel,
-	DropdownMenuRadioGroup,
-	DropdownMenuRadioItem,
-	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+
 import { cn } from "@/lib/utils";
 import type { EmployeeOrgNode } from "../employees/router";
 import {
@@ -46,14 +36,11 @@ const nodeTypes = { employee: EmployeeNode };
 
 type Level = "1" | "2" | "3" | "all";
 
+
 function OrgChartInner({
 	employees,
-	direction,
-	onDirectionChange,
 }: {
 	employees: EmployeeOrgNode[];
-	direction: OrgChartDirection;
-	onDirectionChange: (direction: OrgChartDirection) => void;
 }) {
 	const router = useRouter();
 	const rf = useReactFlow();
@@ -63,19 +50,11 @@ function OrgChartInner({
 	);
 	const [activeLevel, setActiveLevel] = useState<Level | null>("2");
 
+	const direction: OrgChartDirection = "TB";
 	const { nodes, edges } = useMemo(
 		() => buildOrgChart(employees, collapsed, direction),
-		[employees, collapsed, direction],
+		[employees, collapsed],
 	);
-
-	// Collapsing/expanding must not move the viewport, so only refit when the
-	// layout direction flips (the initial fit comes from the `fitView` prop).
-	const lastDirection = useRef(direction);
-	useEffect(() => {
-		if (lastDirection.current === direction) return;
-		lastDirection.current = direction;
-		rf.fitView({ padding: 0.12, duration: 300 });
-	}, [direction, rf]);
 
 	const toggleCollapse = useCallback((code: string) => {
 		setCollapsed((prev) => {
@@ -200,36 +179,7 @@ function OrgChartInner({
 							</div>
 						</div>
 
-						<DropdownMenu>
-							<DropdownMenuTrigger
-								render={
-									<Button variant="outline" size="sm">
-										<LayoutPanelLeft data-icon="inline-start" />
-										{direction === "TB" ? "Top to bottom" : "Left to right"}
-										<ChevronDown data-icon="inline-end" />
-									</Button>
-								}
-							/>
-							<DropdownMenuContent align="end">
-								<DropdownMenuGroup>
-									<DropdownMenuLabel>Organization view</DropdownMenuLabel>
-								</DropdownMenuGroup>
-								<DropdownMenuRadioGroup
-									value={direction}
-									onValueChange={(value) => {
-										if (value === "TB" || value === "LR")
-											onDirectionChange(value);
-									}}
-								>
-									<DropdownMenuRadioItem value="TB" closeOnClick>
-										Top to bottom
-									</DropdownMenuRadioItem>
-									<DropdownMenuRadioItem value="LR" closeOnClick>
-										Left to right
-									</DropdownMenuRadioItem>
-								</DropdownMenuRadioGroup>
-							</DropdownMenuContent>
-						</DropdownMenu>
+
 					</Panel>
 
 					<Background variant={BackgroundVariant.Dots} gap={16} size={1} />
@@ -274,20 +224,12 @@ function OrgChartInner({
 
 export function OrgChartCanvas({
 	employees,
-	direction,
-	onDirectionChange,
 }: {
 	employees: EmployeeOrgNode[];
-	direction: OrgChartDirection;
-	onDirectionChange: (direction: OrgChartDirection) => void;
 }) {
 	return (
 		<ReactFlowProvider>
-			<OrgChartInner
-				employees={employees}
-				direction={direction}
-				onDirectionChange={onDirectionChange}
-			/>
+			<OrgChartInner employees={employees} />
 		</ReactFlowProvider>
 	);
 }
