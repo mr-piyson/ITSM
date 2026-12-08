@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { ImageWithFallback } from "@/components/image-with-fallback";
 import { assetImageUrl, assetTypeBadge } from "@/lib/assets-constants";
 import { usePing, type PingState, type PingTarget } from "@/lib/use-ping";
 import { cn } from "@/lib/utils";
@@ -162,13 +163,16 @@ function AssetCard({
 	return (
 		<div className="flex h-[200px] flex-col rounded-none border bg-card p-3">
 			<div className="flex items-start gap-3">
-				{imageUrl && (
-					<img
-						src={imageUrl}
-						alt={asset.code}
-						className="h-14 w-20 shrink-0 object-contain"
-					/>
-				)}
+				<ImageWithFallback
+					src={imageUrl}
+					alt={asset.code}
+					className="h-14 w-20 shrink-0 object-contain"
+					fallback={
+						<div className="flex h-14 w-20 shrink-0 items-center justify-center bg-muted text-[10px] text-muted-foreground">
+							No image
+						</div>
+					}
+				/>
 				<div className="min-w-0 flex-1">
 					<p className="truncate text-sm font-medium">{asset.code}</p>
 					<p className="truncate text-xs text-muted-foreground">

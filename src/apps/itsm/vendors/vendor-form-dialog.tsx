@@ -16,6 +16,7 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { ImageWithFallback } from "@/components/image-with-fallback";
 import {
 	CONTACT_TYPES,
 	vendorImageUrl,
@@ -243,17 +244,16 @@ function VendorFormContent({
 				<div className="space-y-2">
 					<Label>Logo</Label>
 					<div className="flex items-start gap-3">
-						{previewImage ? (
-							<img
-								src={previewImage}
-								alt="Vendor logo preview"
-								className="size-16 shrink-0 border bg-background object-contain"
-							/>
-						) : (
-							<div className="flex size-16 shrink-0 items-center justify-center border bg-muted text-xs text-muted-foreground">
-								No logo
-							</div>
-						)}
+						<ImageWithFallback
+							src={previewImage}
+							alt="Vendor logo preview"
+							className="size-16 shrink-0 border bg-background object-contain"
+							fallback={
+								<div className="flex size-16 shrink-0 items-center justify-center border bg-muted text-xs text-muted-foreground">
+									No logo
+								</div>
+							}
+						/>
 						<div className="flex-1 space-y-1.5">
 							<Button
 								type="button"

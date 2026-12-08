@@ -28,6 +28,7 @@ import {
 	assetImageUrl,
 	assetTypeBadge,
 } from "@/lib/assets-constants";
+import { ImageWithFallback } from "@/components/image-with-fallback";
 import { cn } from "@/lib/utils";
 import type {
 	EmployeeItem,
@@ -226,17 +227,16 @@ export function EmployeeEditDialog({
 									return (
 										<div key={asset.id} className="border p-3">
 											<div className="flex gap-3">
-												{image ? (
-													<img
-														src={image}
-														alt={asset.code}
-														className="h-20 w-24 shrink-0 border bg-muted object-contain"
-													/>
-												) : (
-													<div className="flex h-20 w-24 shrink-0 items-center justify-center border bg-muted text-[11px] text-muted-foreground">
-														No image
-													</div>
-												)}
+												<ImageWithFallback
+													src={image}
+													alt={asset.code}
+													className="h-20 w-24 shrink-0 border bg-muted object-contain"
+													fallback={
+														<div className="flex h-20 w-24 shrink-0 items-center justify-center border bg-muted text-[11px] text-muted-foreground">
+															No image
+														</div>
+													}
+												/>
 												<div className="min-w-0 flex-1 space-y-3">
 													<div className="flex flex-wrap items-start justify-between gap-2">
 														<div className="min-w-0">

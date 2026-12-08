@@ -27,6 +27,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table";
+import { ImageWithFallback } from "@/components/image-with-fallback";
 import { formatDateLabel } from "@/lib/contract-constants";
 import { vendorImageUrl } from "@/lib/vendor-constants";
 import type { Contract } from "@/apps/itsm/contracts/router";
@@ -77,14 +78,13 @@ export function ContractsTable({
 					const image = vendorImageUrl(row.original.vendorImage);
 					return (
 						<span className="flex min-w-0 items-center gap-2">
-							{image && (
-								<img
-									src={image}
-									alt=""
-									loading="lazy"
-									className="h-7 w-10 shrink-0 object-contain"
-								/>
-							)}
+							<ImageWithFallback
+								src={image}
+								alt=""
+								loading="lazy"
+								className="h-7 w-10 shrink-0 object-contain"
+								fallback={null}
+							/>
 							<span className="truncate">{row.original.vendorName || "-"}</span>
 						</span>
 					);

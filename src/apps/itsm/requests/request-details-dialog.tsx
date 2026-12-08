@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import { ImageWithFallback } from "@/components/image-with-fallback";
 import { imageUrl } from "@/lib/images";
 import {
 	kindLabel,
@@ -241,11 +242,15 @@ export function RequestDetailsDialog({
 								<span className="text-xs text-muted-foreground">
 									Attachment
 								</span>
-								{/* eslint-disable-next-line @next/next/no-img-element */}
-								<img
-									src={imageUrl(request.imagefilePath) ?? ""}
+								<ImageWithFallback
+									src={imageUrl(request.imagefilePath)}
 									alt={`Request #${request.id} attachment`}
 									className="max-h-64 w-auto border object-contain"
+									fallback={
+										<div className="flex h-24 items-center justify-center border bg-muted text-xs text-muted-foreground">
+											Attachment unavailable
+										</div>
+									}
 								/>
 							</div>
 						)}

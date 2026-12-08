@@ -25,6 +25,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
+import { ImageWithFallback } from "@/components/image-with-fallback";
 import { ITEM_CATEGORIES, itemImageUrl } from "@/lib/stock-constants";
 import { uploadImageFile } from "@/lib/upload-image";
 import type { StockItem } from "@/apps/itsm/stock/router";
@@ -287,17 +288,16 @@ function StockFormContent({
 			<div className="space-y-2">
 				<Label>Image</Label>
 				<div className="flex items-start gap-3">
-					{previewImage ? (
-						<img
-							src={previewImage}
-							alt="Item preview"
-							className="size-24 shrink-0 border bg-background object-contain"
-						/>
-					) : (
-						<div className="flex size-24 shrink-0 items-center justify-center border bg-muted text-xs text-muted-foreground">
-							No image
-						</div>
-					)}
+					<ImageWithFallback
+						src={previewImage}
+						alt="Item preview"
+						className="size-24 shrink-0 border bg-background object-contain"
+						fallback={
+							<div className="flex size-24 shrink-0 items-center justify-center border bg-muted text-xs text-muted-foreground">
+								No image
+							</div>
+						}
+					/>
 					<div className="flex-1 space-y-1.5">
 						<Button
 							type="button"

@@ -2,6 +2,7 @@
 
 import { Boxes } from "lucide-react";
 
+import { ImageWithFallback } from "@/components/image-with-fallback";
 import {
 	itemImageUrl,
 	stockBadgeClass,
@@ -28,20 +29,15 @@ export function StockGrid({ items, onDetails }: StockGridProps) {
 							onClick={() => onDetails(item)}
 							className="group flex flex-col overflow-hidden border bg-background text-left transition-colors hover:border-primary/50 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
 						>
-							{imageUrl ? (
-								<div className="flex aspect-[4/3] items-center justify-center border-b bg-muted p-2">
-									<img
-										src={imageUrl}
-										alt={item.name}
-										loading="lazy"
-										className="size-full object-contain"
-									/>
-								</div>
-							) : (
-								<div className="flex aspect-[4/3] items-center justify-center border-b bg-muted text-muted-foreground">
-									<Boxes className="size-8 opacity-60" />
-								</div>
-							)}
+							<div className="flex aspect-[4/3] items-center justify-center border-b bg-muted p-2">
+								<ImageWithFallback
+									src={imageUrl}
+									alt={item.name}
+									loading="lazy"
+									className="size-full object-contain"
+									fallback={<Boxes className="size-8 text-muted-foreground/60" />}
+								/>
+							</div>
 
 							<div className="flex min-w-0 flex-1 flex-col gap-1 p-3">
 								<p className="truncate text-sm font-semibold">

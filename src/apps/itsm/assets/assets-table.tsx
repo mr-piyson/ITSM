@@ -26,6 +26,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table";
+import { ImageWithFallback } from "@/components/image-with-fallback";
 import { assetImageUrl, assetTypeBadge } from "@/lib/assets-constants";
 import { usePing, type PingTarget } from "@/lib/use-ping";
 import { cn } from "@/lib/utils";
@@ -73,14 +74,13 @@ export function AssetsTable({ assets, onDetails, onEdit }: AssetsTableProps) {
 				size: 72,
 				cell: ({ row }) => {
 					const url = assetImageUrl(row.original.image);
-					return url ? (
-						<img
+					return (
+						<ImageWithFallback
 							src={url}
 							alt={row.original.code}
 							className="h-10 w-14 object-cover"
+							fallback={<span className="text-muted-foreground">-</span>}
 						/>
-					) : (
-						<span className="text-muted-foreground">-</span>
 					);
 				},
 			},

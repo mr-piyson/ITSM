@@ -17,6 +17,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { ImageWithFallback } from "@/components/image-with-fallback";
 import { ResponsiveOverlay } from "@/apps/itsm/contracts/responsive-overlay";
 import { vendorImageUrl } from "@/lib/vendor-constants";
 import type { Vendor } from "@/apps/itsm/vendors/router";
@@ -105,17 +106,16 @@ export function VendorDetailsDialog({
 			{vendor && (
 				<div className="space-y-4">
 					<div className="flex items-start gap-4">
-						{imageUrl ? (
-							<img
-								src={imageUrl}
-								alt={vendor.name}
-								className="size-20 shrink-0 border bg-background object-contain"
-							/>
-						) : (
-							<div className="flex size-20 shrink-0 items-center justify-center border bg-muted text-muted-foreground">
-								<Store className="size-6" />
-							</div>
-						)}
+						<ImageWithFallback
+							src={imageUrl}
+							alt={vendor.name}
+							className="size-20 shrink-0 border bg-background object-contain"
+							fallback={
+								<div className="flex size-20 shrink-0 items-center justify-center border bg-muted text-muted-foreground">
+									<Store className="size-6" />
+								</div>
+							}
+						/>
 						<div className="min-w-0 flex-1 space-y-1">
 							<p className="text-sm font-medium break-words">{vendor.name}</p>
 							{vendor.notes && (

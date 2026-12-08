@@ -2,6 +2,7 @@
 
 import { ChevronRight, Store } from "lucide-react";
 
+import { ImageWithFallback } from "@/components/image-with-fallback";
 import { vendorImageUrl } from "@/lib/vendor-constants";
 import type { Vendor } from "@/apps/itsm/vendors/router";
 
@@ -24,17 +25,16 @@ export function VendorsCardList({ vendors, onDetails }: VendorsCardListProps) {
 						onClick={() => onDetails(vendor)}
 						className="flex w-full cursor-pointer items-center gap-3 p-3 text-left transition-colors hover:bg-muted/50 active:bg-muted"
 					>
-						{imageUrl ? (
-							<img
-								src={imageUrl}
-								alt={vendor.name}
-								className="size-10 shrink-0 border bg-background object-contain p-0.5"
-							/>
-						) : (
-							<div className="flex size-10 shrink-0 items-center justify-center border bg-muted text-muted-foreground">
-								<Store className="size-4" />
-							</div>
-						)}
+						<ImageWithFallback
+							src={imageUrl}
+							alt={vendor.name}
+							className="size-10 shrink-0 border bg-background object-contain p-0.5"
+							fallback={
+								<div className="flex size-10 shrink-0 items-center justify-center border bg-muted text-muted-foreground">
+									<Store className="size-4" />
+								</div>
+							}
+						/>
 						<div className="min-w-0 flex-1 space-y-0.5">
 							<p className="truncate text-sm font-medium">{vendor.name}</p>
 							<p className="truncate text-xs text-muted-foreground">

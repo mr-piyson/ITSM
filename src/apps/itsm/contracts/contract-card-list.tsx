@@ -2,6 +2,7 @@
 
 import { ChevronRight, FileSignature } from "lucide-react";
 
+import { ImageWithFallback } from "@/components/image-with-fallback";
 import { formatDateLabel } from "@/lib/contract-constants";
 import { vendorImageUrl } from "@/lib/vendor-constants";
 import type { Contract } from "@/apps/itsm/contracts/router";
@@ -27,18 +28,17 @@ export function ContractsCardList({
 						onClick={() => onDetails(contract)}
 						className="flex w-full cursor-pointer items-center gap-3 p-3 text-left transition-colors hover:bg-muted/50 active:bg-muted"
 					>
-						{image ? (
-							<img
-								src={image}
-								alt=""
-								loading="lazy"
-								className="h-10 w-16 shrink-0 object-contain"
-							/>
-						) : (
-							<div className="flex h-10 w-16 shrink-0 items-center justify-center border bg-muted text-muted-foreground">
-								<FileSignature className="size-4" />
-							</div>
-						)}
+						<ImageWithFallback
+							src={image}
+							alt=""
+							loading="lazy"
+							className="h-10 w-16 shrink-0 object-contain"
+							fallback={
+								<div className="flex h-10 w-16 shrink-0 items-center justify-center border bg-muted text-muted-foreground">
+									<FileSignature className="size-4" />
+								</div>
+							}
+						/>
 						<div className="min-w-0 flex-1 space-y-0.5">
 							<p className="truncate text-sm font-medium">
 								{contract.productName}

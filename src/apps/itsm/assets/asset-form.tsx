@@ -34,6 +34,7 @@ import {
 	assetImageUrl,
 } from "@/lib/assets-constants";
 import type { AssetPrefill } from "@/lib/asset-prefill";
+import { ImageWithFallback } from "@/components/image-with-fallback";
 import { uploadImageFile } from "@/lib/upload-image";
 import type { AssetItem } from "@/apps/itsm/assets/router";
 import { trpc } from "@/trpc/react";
@@ -718,17 +719,16 @@ function AssetFormContent({
 					<div className="space-y-2">
 						<Label>Image</Label>
 						<div className="flex items-start gap-3">
-							{previewImage ? (
-								<img
-									src={previewImage}
-									alt="Asset preview"
-									className="h-24 w-32 shrink-0 object-cover"
-								/>
-							) : (
-								<div className="flex h-24 w-32 shrink-0 items-center justify-center border bg-muted text-xs text-muted-foreground">
-									No image
-								</div>
-							)}
+							<ImageWithFallback
+								src={previewImage}
+								alt="Asset preview"
+								className="h-24 w-32 shrink-0 object-cover"
+								fallback={
+									<div className="flex h-24 w-32 shrink-0 items-center justify-center border bg-muted text-xs text-muted-foreground">
+										No image
+									</div>
+								}
+							/>
 							<div className="flex-1 space-y-1.5">
 								<Button
 									type="button"

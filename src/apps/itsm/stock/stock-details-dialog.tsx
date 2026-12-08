@@ -31,6 +31,7 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
+import { ImageWithFallback } from "@/components/image-with-fallback";
 import {
 	formatStockDate,
 	itemImageUrl,
@@ -98,17 +99,16 @@ export function StockDetailsDialog({
 					<div className="space-y-4">
 						{/* General */}
 						<div className="flex items-start gap-4">
-							{imageUrl ? (
-								<img
-									src={imageUrl}
-									alt={item.name}
-									className="size-24 shrink-0 border bg-background object-contain"
-								/>
-							) : (
-								<div className="flex size-24 shrink-0 items-center justify-center border bg-muted text-muted-foreground">
-									<Boxes className="size-6" />
-								</div>
-							)}
+							<ImageWithFallback
+								src={imageUrl}
+								alt={item.name}
+								className="size-24 shrink-0 border bg-background object-contain"
+								fallback={
+									<div className="flex size-24 shrink-0 items-center justify-center border bg-muted text-muted-foreground">
+										<Boxes className="size-6" />
+									</div>
+								}
+							/>
 							<div className="grid min-w-0 flex-1 grid-cols-2 gap-3">
 								<InfoRow label="Name" value={item.name} />
 								<InfoRow label="Brand" value={item.brand} />

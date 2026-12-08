@@ -24,6 +24,7 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
+import { ImageWithFallback } from "@/components/image-with-fallback";
 import {
 	capitalize,
 	formatServerActionDate,
@@ -106,17 +107,16 @@ export function ServerDetailsDialog({
 					<div className="space-y-5">
 						{/* General Information */}
 						<div className="flex items-start gap-4">
-							{imageUrl ? (
-								<img
-									src={imageUrl}
-									alt={detail.name}
-									className="h-28 w-36 shrink-0 object-contain"
-								/>
-							) : (
-								<div className="flex h-28 w-36 shrink-0 items-center justify-center border bg-muted text-xs text-muted-foreground">
-									No image
-								</div>
-							)}
+							<ImageWithFallback
+								src={imageUrl}
+								alt={detail.name}
+								className="h-28 w-36 shrink-0 object-contain"
+								fallback={
+									<div className="flex h-28 w-36 shrink-0 items-center justify-center border bg-muted text-xs text-muted-foreground">
+										No image
+									</div>
+								}
+							/>
 							<div className="min-w-0 flex-1 space-y-2">
 								<p className="truncate text-base font-semibold">
 									{detail.name || "-"}
@@ -266,10 +266,15 @@ export function ServerDetailsDialog({
 															target="_blank"
 															rel="noreferrer"
 														>
-															<img
-																src={serverImageUrl(action.actionImage) ?? ""}
+															<ImageWithFallback
+																src={serverImageUrl(action.actionImage)}
 																alt="Action"
 																className="mt-1 h-12 object-contain"
+																fallback={
+																	<div className="mt-1 flex h-12 w-16 items-center justify-center border bg-muted text-[10px] text-muted-foreground">
+																		No image
+																	</div>
+																}
 															/>
 														</a>
 													)}

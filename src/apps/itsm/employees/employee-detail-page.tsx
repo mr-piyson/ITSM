@@ -23,6 +23,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table";
+import { ImageWithFallback } from "@/components/image-with-fallback";
 import {
 	employeeImageUrl,
 	employeeStaffLabel,
@@ -323,20 +324,19 @@ export function EmployeeDetailPage({ code }: EmployeeDetailPageProps) {
 					<div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
 						{/* ------------------------- Profile sidebar ------------------------- */}
 						<aside className="overflow-hidden border bg-card lg:sticky lg:top-6">
-							{imageUrl ? (
-								<img
-									src={imageUrl}
-									alt={employee.name ?? "Employee photo"}
-									className="aspect-square w-full border-b bg-muted object-contain"
-								/>
-							) : (
-								<div
-									aria-hidden
-									className="flex aspect-square w-full items-center justify-center border-b bg-muted text-5xl font-semibold text-muted-foreground"
-								>
-									{initials(employee.name)}
-								</div>
-							)}
+							<ImageWithFallback
+								src={imageUrl}
+								alt={employee.name ?? "Employee photo"}
+								className="aspect-square w-full border-b bg-muted object-contain"
+								fallback={
+									<div
+										aria-hidden
+										className="flex aspect-square w-full items-center justify-center border-b bg-muted text-5xl font-semibold text-muted-foreground"
+									>
+										{initials(employee.name)}
+									</div>
+								}
+							/>
 
 							<div className="space-y-5 p-4">
 								<div className="flex flex-wrap gap-1.5">

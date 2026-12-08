@@ -35,6 +35,7 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
+import { ImageWithFallback } from "@/components/image-with-fallback";
 import { assetImageUrl, assetTypeBadge } from "@/lib/assets-constants";
 import { uploadImageFile } from "@/lib/upload-image";
 import { cn } from "@/lib/utils";
@@ -169,17 +170,16 @@ export function AssetDetailsDialog({
 								}}
 								onClick={() => imageInputRef.current?.click()}
 							>
-								{imageUrl ? (
-									<img
-										src={imageUrl}
-										alt={detail.code}
-										className="h-full w-full object-contain"
-									/>
-								) : (
-									<div className="flex h-full w-full items-center justify-center bg-muted text-xs text-muted-foreground">
-										No image
-									</div>
-								)}
+								<ImageWithFallback
+									src={imageUrl}
+									alt={detail.code}
+									className="h-full w-full object-contain"
+									fallback={
+										<div className="flex h-full w-full items-center justify-center bg-muted text-xs text-muted-foreground">
+											No image
+										</div>
+									}
+								/>
 								{uploading && (
 									<div className="absolute inset-0 z-10 flex items-center justify-center bg-background/70">
 										<Loader2 className="size-5 animate-spin text-muted-foreground" />

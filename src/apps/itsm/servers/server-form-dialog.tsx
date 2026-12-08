@@ -26,6 +26,7 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { ImageWithFallback } from "@/components/image-with-fallback";
 import { provideToday } from "@/lib/provide-constants";
 import {
 	periodLabel,
@@ -841,18 +842,16 @@ function ServerFormContent({
 
 function ImagePreview({ image }: { image: string }) {
 	const imageUrl = serverImageUrl(image);
-	if (imageUrl) {
-		return (
-			<img
-				src={imageUrl}
-				alt="Server preview"
-				className="h-24 w-32 shrink-0 object-contain"
-			/>
-		);
-	}
 	return (
-		<div className="flex h-24 w-32 shrink-0 items-center justify-center border bg-muted text-xs text-muted-foreground">
-			No image
-		</div>
+		<ImageWithFallback
+			src={imageUrl}
+			alt="Server preview"
+			className="h-24 w-32 shrink-0 object-contain"
+			fallback={
+				<div className="flex h-24 w-32 shrink-0 items-center justify-center border bg-muted text-xs text-muted-foreground">
+					No image
+				</div>
+			}
+		/>
 	);
 }

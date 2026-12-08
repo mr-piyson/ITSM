@@ -6,6 +6,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { ExternalLink, Pencil } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { ImageWithFallback } from "@/components/image-with-fallback";
 import {
 	capitalize,
 	serverImageUrl,
@@ -112,17 +113,16 @@ function ServerCard({
 	return (
 		<div className="flex h-[180px] flex-col rounded-none border bg-card p-3">
 			<div className="flex items-start gap-3">
-				{imageUrl ? (
-					<img
-						src={imageUrl}
-						alt={server.name}
-						className="h-14 w-20 shrink-0 object-contain"
-					/>
-				) : (
-					<div className="flex h-14 w-20 shrink-0 items-center justify-center bg-muted text-[10px] text-muted-foreground">
-						No image
-					</div>
-				)}
+				<ImageWithFallback
+					src={imageUrl}
+					alt={server.name}
+					className="h-14 w-20 shrink-0 object-contain"
+					fallback={
+						<div className="flex h-14 w-20 shrink-0 items-center justify-center bg-muted text-[10px] text-muted-foreground">
+							No image
+						</div>
+					}
+				/>
 				<div className="min-w-0 flex-1">
 					<p className="truncate text-sm font-medium">{server.name}</p>
 					<p className="truncate text-xs text-muted-foreground">

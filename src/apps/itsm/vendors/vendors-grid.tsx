@@ -6,6 +6,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { Pencil, Store } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { ImageWithFallback } from "@/components/image-with-fallback";
 import { vendorImageUrl } from "@/lib/vendor-constants";
 import type { Vendor } from "@/apps/itsm/vendors/router";
 
@@ -119,17 +120,16 @@ function VendorCard({
 			className="flex h-[184px] cursor-pointer flex-col rounded-none border bg-card p-3 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50"
 		>
 			<div className="flex items-start gap-3">
-				{imageUrl ? (
-					<img
-						src={imageUrl}
-						alt=""
-						className="h-12 w-20 shrink-0 object-contain"
-					/>
-				) : (
-					<div className="flex h-12 w-20 shrink-0 items-center justify-center border bg-muted text-muted-foreground">
-						<Store className="size-5" />
-					</div>
-				)}
+				<ImageWithFallback
+					src={imageUrl}
+					alt=""
+					className="h-12 w-20 shrink-0 object-contain"
+					fallback={
+						<div className="flex h-12 w-20 shrink-0 items-center justify-center border bg-muted text-muted-foreground">
+							<Store className="size-5" />
+						</div>
+					}
+				/>
 				<p className="line-clamp-2 min-w-0 flex-1 text-sm leading-snug font-medium">
 					{vendor.name}
 				</p>

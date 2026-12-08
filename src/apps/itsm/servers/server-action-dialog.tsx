@@ -25,6 +25,7 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { ImageWithFallback } from "@/components/image-with-fallback";
 import { SERVER_ACTION_TYPES, serverImageUrl } from "@/lib/server-constants";
 import { uploadImageFile } from "@/lib/upload-image";
 import type { ServerItem } from "@/apps/itsm/servers/router";
@@ -251,17 +252,16 @@ export function ServerActionDialog({
 					<div className="space-y-2">
 						<Label>Image</Label>
 						<div className="flex items-start gap-3">
-							{serverImageUrl(image) ? (
-								<img
-									src={serverImageUrl(image) ?? ""}
-									alt="Action preview"
-									className="h-16 w-24 shrink-0 object-contain"
-								/>
-							) : (
-								<div className="flex h-16 w-24 shrink-0 items-center justify-center border bg-muted text-xs text-muted-foreground">
-									No image
-								</div>
-							)}
+							<ImageWithFallback
+								src={serverImageUrl(image)}
+								alt="Action preview"
+								className="h-16 w-24 shrink-0 object-contain"
+								fallback={
+									<div className="flex h-16 w-24 shrink-0 items-center justify-center border bg-muted text-xs text-muted-foreground">
+										No image
+									</div>
+								}
+							/>
 							<div className="flex-1 space-y-1.5">
 								<Button
 									type="button"

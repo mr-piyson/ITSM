@@ -357,17 +357,16 @@ export function PrinterDetailsDialog({
 															key={toner.id}
 															className="flex items-center gap-3 rounded-none border px-3 py-2"
 														>
-															{tonerImage ? (
-																<img
-																	src={tonerImage}
-																	alt={toner.name}
-																	className="h-10 w-14 shrink-0 object-contain"
-																/>
-															) : (
-																<div className="flex h-10 w-14 shrink-0 items-center justify-center bg-muted text-[10px] text-muted-foreground">
-																	No image
-																</div>
-															)}
+															<PrinterImage
+																src={tonerImage}
+																alt={toner.name}
+																className="h-10 w-14 shrink-0 object-contain"
+																fallback={
+																	<div className="flex h-10 w-14 shrink-0 items-center justify-center bg-muted text-[10px] text-muted-foreground">
+																		No image
+																	</div>
+																}
+															/>
 															<div className="min-w-0 flex-1">
 																<p className="truncate text-sm font-medium">
 																	{toner.name}

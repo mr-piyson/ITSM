@@ -11,6 +11,7 @@ import {
 	TableRow,
 } from "@/components/ui/table";
 import { assetImageUrl, assetTypeBadge } from "@/lib/assets-constants";
+import { ImageWithFallback } from "@/components/image-with-fallback";
 import { itemImageUrl } from "@/lib/stock-constants";
 import { cn } from "@/lib/utils";
 import { trpc } from "@/trpc/react";
@@ -90,17 +91,16 @@ export function EmployeeInventorySection({
 								key={asset.id}
 								className="overflow-hidden border bg-background"
 							>
-								{image ? (
-									<img
-										src={image}
-										alt={asset.code}
-										className="h-32 w-full border-b bg-muted object-contain"
-									/>
-								) : (
-									<div className="flex h-32 w-full items-center justify-center border-b bg-muted text-xs text-muted-foreground">
-										No image
-									</div>
-								)}
+								<ImageWithFallback
+									src={image}
+									alt={asset.code}
+									className="h-32 w-full border-b bg-muted object-contain"
+									fallback={
+										<div className="flex h-32 w-full items-center justify-center border-b bg-muted text-xs text-muted-foreground">
+											No image
+										</div>
+									}
+								/>
 								<div className="space-y-2 p-3">
 									<div className="flex items-start justify-between gap-2">
 										<div className="min-w-0">
@@ -169,17 +169,16 @@ export function EmployeeInventorySection({
 									<TableRow key={item.id}>
 										<TableCell>
 											<div className="flex items-center gap-2">
-												{image ? (
-													<img
-														src={image}
-														alt={item.itemName}
-														className="h-8 w-11 shrink-0 object-cover"
-													/>
-												) : (
-													<span className="flex h-8 w-11 shrink-0 items-center justify-center border bg-muted text-[10px] text-muted-foreground">
-														No img
-													</span>
-												)}
+												<ImageWithFallback
+													src={image}
+													alt={item.itemName}
+													className="h-8 w-11 shrink-0 object-cover"
+													fallback={
+														<span className="flex h-8 w-11 shrink-0 items-center justify-center border bg-muted text-[10px] text-muted-foreground">
+															No img
+														</span>
+													}
+												/>
 												<span className="font-medium">
 													{item.itemName || "-"}
 												</span>
