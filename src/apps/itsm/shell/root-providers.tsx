@@ -21,7 +21,7 @@ export function RootProviders({ children }: { children: React.ReactNode }) {
 				<Toaster />
 				<SonnerToaster
 					richColors
-					position="top-right"
+					position="bottom-right"
 					toastOptions={{
 						style: {
 							zIndex: 100000,

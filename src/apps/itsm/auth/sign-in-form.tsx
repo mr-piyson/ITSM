@@ -94,6 +94,7 @@ export function SignInForm({ next }: { next?: string }) {
 								<Input
 									id={field.name}
 									name={field.name}
+									autoFocus
 									value={field.state.value}
 									onBlur={field.handleBlur}
 									onChange={(e) => field.handleChange(e.target.value)}
