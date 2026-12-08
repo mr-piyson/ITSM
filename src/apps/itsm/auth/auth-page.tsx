@@ -29,18 +29,8 @@ export function AuthPage({ next }: { next?: string }) {
 	return (
 		<div className="flex min-h-screen flex-col bg-background text-card-foreground">
 			<MarketingNavbar hideSignIn />
-			<div className="flex w-full flex-1 items-center justify-center p-10 max-sm:p-4">
-				<Tabs
-					defaultValue="Sign-In"
-					className="max-sm:w-full max-sm:p-2 sm:w-[420px]"
-				>
-					<TabsList className="grid w-full grid-cols-1">
-						<TabsTrigger value="Sign-In">Sign In</TabsTrigger>
-					</TabsList>
-					<TabsContent value="Sign-In">
-						<SignInForm next={next} />
-					</TabsContent>
-				</Tabs>
+			<div className="flex flex-1 items-center justify-center ">
+				<SignInForm next={next} />
 			</div>
 		</div>
 	);

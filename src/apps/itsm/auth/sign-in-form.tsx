@@ -64,7 +64,7 @@ export function SignInForm({ next }: { next?: string }) {
 	});
 
 	return (
-		<Card>
+		<Card className="min-w-sm mb-32">
 			<CardHeader>
 				<CardTitle className="text-2xl font-bold">Sign In</CardTitle>
 				<CardDescription>
