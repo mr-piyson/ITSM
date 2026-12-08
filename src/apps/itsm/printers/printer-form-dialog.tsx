@@ -24,6 +24,8 @@ import { uploadImageFile } from "@/lib/upload-image";
 import type { PrinterItem } from "@/apps/itsm/printers/router";
 import { trpc } from "@/trpc/react";
 
+import { PrinterImage } from "./printer-image";
+
 const printerFormSchema = z.object({
 	name: z.string().trim().min(1, "Printer name is required").max(100),
 	location: z.string().trim().min(1, "Location is required").max(100),
@@ -330,17 +332,16 @@ function PrinterFormContent({
 			<div className="space-y-2">
 				<Label>Image</Label>
 				<div className="flex items-start gap-3">
-					{previewImage ? (
-						<img
-							src={previewImage}
-							alt="Printer preview"
-							className="h-24 w-32 shrink-0 object-cover"
-						/>
-					) : (
-						<div className="flex h-24 w-32 shrink-0 items-center justify-center border bg-muted text-xs text-muted-foreground">
-							No image
-						</div>
-					)}
+					<PrinterImage
+						src={previewImage}
+						alt="Printer preview"
+						className="h-24 w-32 shrink-0 object-cover"
+						fallback={
+							<div className="flex h-24 w-32 shrink-0 items-center justify-center border bg-muted text-xs text-muted-foreground">
+								No image
+							</div>
+						}
+					/>
 					<div className="flex-1 space-y-1.5">
 						<Button
 							type="button"

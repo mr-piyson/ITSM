@@ -43,6 +43,8 @@ import { cn } from "@/lib/utils";
 import type { PrinterItem } from "@/apps/itsm/printers/router";
 import { trpc } from "@/trpc/react";
 
+import { PrinterImage } from "./printer-image";
+
 type PrinterDetailsDialogProps = {
 	printer: PrinterItem | null;
 	onOpenChange: (printer: PrinterItem | null) => void;
@@ -126,17 +128,16 @@ export function PrinterDetailsDialog({
 								</CardHeader>
 								<CardContent>
 									<div className="flex items-start gap-4">
-										{imageUrl ? (
-											<img
-												src={imageUrl}
-												alt={detail.name}
-												className="h-28 w-36 shrink-0 object-contain"
-											/>
-										) : (
-											<div className="flex h-28 w-36 shrink-0 items-center justify-center border bg-muted text-xs text-muted-foreground">
-												No image
-											</div>
-										)}
+										<PrinterImage
+											src={imageUrl}
+											alt={detail.name || "Printer"}
+											className="h-28 w-36 shrink-0 object-contain"
+											fallback={
+												<div className="flex h-28 w-36 shrink-0 items-center justify-center border bg-muted text-xs text-muted-foreground">
+													No image
+												</div>
+											}
+										/>
 										<div className="min-w-0 flex-1 space-y-2">
 											<p className="truncate text-base font-semibold">
 												{detail.name || "-"}

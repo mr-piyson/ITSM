@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { printerImageUrl } from "@/lib/printer-constants";
 import type { PrinterItem } from "@/apps/itsm/printers/router";
 
+import { PrinterImage } from "./printer-image";
+
 const CARD_WIDTH = 300;
 const CARD_HEIGHT = 280;
 const ROW_GAP = 16;
@@ -109,23 +111,24 @@ function PrinterCard({
 }) {
 	const imageUrl = printerImageUrl(printer.img);
 
+	const fallback = (
+		<div className="flex flex-col items-center gap-2 text-muted-foreground/50">
+			<Printer className="size-12" strokeWidth={1} />
+			<span className="text-[10px] font-medium uppercase tracking-wider">
+				No image
+			</span>
+		</div>
+	);
+
 	return (
 		<div className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-all duration-200 hover:border-primary hover:shadow-md">
 			<div className="relative flex h-40 items-center justify-center overflow-hidden bg-gradient-to-br from-muted/50 to-muted p-6">
-				{imageUrl ? (
-					<img
-						src={imageUrl}
-						alt={printer.name}
-						className="h-full w-full object-contain"
-					/>
-				) : (
-					<div className="flex flex-col items-center gap-2 text-muted-foreground/50">
-						<Printer className="size-12" strokeWidth={1} />
-						<span className="text-[10px] font-medium uppercase tracking-wider">
-							No image
-						</span>
-					</div>
-				)}
+				<PrinterImage
+					src={imageUrl}
+					alt={printer.name || "Printer"}
+					className="h-full w-full object-contain"
+					fallback={fallback}
+				/>
 				<div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-card to-transparent" />
 			</div>
 
