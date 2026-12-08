@@ -42,12 +42,20 @@ function Button({
 	className,
 	variant = "default",
 	size = "default",
+	nativeButton,
 	...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+	// Base UI defaults nativeButton to true, which assumes the rendered element is a <button>.
+	// When using `render={<Link/>}` / `<a>` (non-button), nativeButton must be false.
+	// Default to false when a render prop is provided to avoid easy footguns; callers can override.
+	const resolvedNativeButton =
+		nativeButton ?? (props.render ? false : undefined);
+
 	return (
 		<ButtonPrimitive
 			data-slot="button"
 			className={cn(buttonVariants({ variant, size, className }))}
+			nativeButton={resolvedNativeButton}
 			{...props}
 		/>
 	);

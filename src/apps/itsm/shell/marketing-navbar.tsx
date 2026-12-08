@@ -91,7 +91,6 @@ function DesktopNavItem({ item }: { item: RouteItem }) {
 	const Icon = item.icon;
 
 	if (item.children) {
-		const Icon = item.icon;
 		return (
 			<DropdownMenu>
 				<DropdownMenuTrigger
@@ -115,13 +114,13 @@ function DesktopNavItem({ item }: { item: RouteItem }) {
 	return (
 		<Button
 			variant="ghost"
-			render={
-				<Link href={item.href || "#"} className="flex items-center gap-2">
-					<Icon />
-					{item.title}
-				</Link>
-			}
-		></Button>
+			nativeButton={false}
+			className="flex items-center gap-2"
+			render={<Link href={item.href || "#"} />}
+		>
+			<Icon />
+			{item.title}
+		</Button>
 	);
 }
 

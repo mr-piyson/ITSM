@@ -266,13 +266,12 @@ function EmployeeDetailsDialog({
 				<DialogFooter className="gap-2 sm:justify-between">
 					<DialogClose>Close</DialogClose>
 					<Button
-						render={
-							<Link href={`/itsm/employees/${data.emplCode}`}>
-								View full profile
-								<ExternalLink aria-hidden />
-							</Link>
-						}
-					></Button>
+						nativeButton={false}
+						render={<Link href={`/itsm/employees/${data.emplCode}`} />}
+					>
+						View full profile
+						<ExternalLink aria-hidden />
+					</Button>
 				</DialogFooter>
 			</DialogContent>
 		</Dialog>
